@@ -39,8 +39,6 @@ junit = "4.13.2"
 webkit = "1.18.0"
 firebaseBom = "35.2.0"
 googleServices = "4.6.0"
-glance-appwidget = "1.2.0"
-glance-material3 = "1.2.0"
 # JVM screenshot testing: Robolectric renders Compose natively, Roborazzi writes PNGs.
 # Robolectric 4.18.1 adds a Linux arm64 native runtime (needed on ARM CI hosts).
 robolectric = "4.18.1"
@@ -73,9 +71,6 @@ androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "w
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
 
-# Glance (AppWidget + Material3 UI)
-androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref = "glance-appwidget" }
-androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref = "glance-material3" }
 
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }

@@ -4,7 +4,6 @@ import {
   Compass,
   BookOpen,
   Sparkles,
-  Smartphone,
   ShieldCheck,
   Moon,
   Github,
@@ -14,10 +13,9 @@ import { PrayerTimesSection } from './components/PrayerTimesSection';
 import { QiblaSection } from './components/QiblaSection';
 import { QuranSection } from './components/QuranSection';
 import { TasbihSection } from './components/TasbihSection';
-import { WidgetsSimulator } from './components/WidgetsSimulator';
 import { AndroidBuildStatus } from './components/AndroidBuildStatus';
 
-type TabType = 'prayers' | 'qibla' | 'quran' | 'tasbih' | 'widgets' | 'build';
+type TabType = 'prayers' | 'qibla' | 'quran' | 'tasbih' | 'build';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('prayers');
@@ -43,7 +41,6 @@ export const App: React.FC = () => {
     { id: 'qibla', label: 'Qibla Finder', icon: Compass },
     { id: 'quran', label: 'Quran Reader', icon: BookOpen },
     { id: 'tasbih', label: 'Digital Tasbih', icon: Sparkles },
-    { id: 'widgets', label: 'Glance Widgets', icon: Smartphone },
     { id: 'build', label: 'Android Releases', icon: ShieldCheck },
   ];
 
@@ -64,7 +61,7 @@ export const App: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-slate-400 hidden sm:block">
-                Islamic Companion & Android Widget Suite
+                Islamic Companion & Android App
               </p>
             </div>
           </div>
@@ -134,7 +131,6 @@ export const App: React.FC = () => {
           {activeTab === 'qibla' && <QiblaSection />}
           {activeTab === 'quran' && <QuranSection />}
           {activeTab === 'tasbih' && <TasbihSection />}
-          {activeTab === 'widgets' && <WidgetsSimulator />}
           {activeTab === 'build' && <AndroidBuildStatus />}
         </div>
       </main>
@@ -144,13 +140,6 @@ export const App: React.FC = () => {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>ImanCore (com.imancore.app) • Jetpack Compose + KMP + Express</span>
           <div className="flex items-center gap-4">
-            <button
-              onClick={() => setActiveTab('widgets')}
-              className="hover:text-slate-300 transition"
-            >
-              6 Glance Widgets
-            </button>
-            <span>•</span>
             <button
               onClick={() => setActiveTab('build')}
               className="hover:text-slate-300 transition"

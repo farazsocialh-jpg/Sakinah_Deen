@@ -325,7 +325,7 @@ class QuranReaderPreferences internal constructor(
             putString(KEY_MUSHAF_LAYOUT, value.trim().ifEmpty { DEFAULT_MUSHAF_LAYOUT })
         }
 
-    /** Days on which the reader was used; drives the home-screen streak widget. */
+    /** Days on which the reader was used; drives the in-app reading streak. */
     val readingDays: Set<Long>
         get() = prefs.getString(KEY_READING_DAYS, null)
             ?.split('|')

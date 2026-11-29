@@ -81,7 +81,7 @@ export const TasbihSection: React.FC = () => {
             Interactive Digital Tasbih Counter
           </h2>
           <p className="text-slate-400 text-sm mt-0.5">
-            Synchronized with the Android Glance Tasbih widget (+1 & reset tap callbacks)
+            A focused dhikr counter with +1 and reset controls
           </p>
         </div>
 

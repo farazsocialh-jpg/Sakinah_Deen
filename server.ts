@@ -140,14 +140,6 @@ app.get('/api/status', (_req, res) => {
         filename: 'imancore-release.aab',
       },
     },
-    widgets: [
-      { id: 'salah_tracker', name: 'Today\'s Salah Tracker', sizes: ['2x1', '4x1', '2x2', '4x2'] },
-      { id: 'tasbih_counter', name: 'Tasbih 33-Count', sizes: ['2x1', '4x1', '2x2', '4x2'] },
-      { id: 'daily_ayah', name: 'Ayah of the Day', sizes: ['2x1', '4x1', '2x2', '4x2'] },
-      { id: 'ai_scholar', name: 'Ask ImanCore Scholar', sizes: ['2x1', '4x1', '2x2', '4x2'] },
-      { id: 'hijri_date', name: 'Hijri Date & Sunnah Fast', sizes: ['2x1', '4x1', '2x2', '4x2'] },
-      { id: 'qibla_compass', name: 'Qibla Direction', sizes: ['2x1', '4x1', '2x2', '4x2'] },
-    ],
   });
 });
 

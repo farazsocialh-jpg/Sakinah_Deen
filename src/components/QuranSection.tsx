@@ -82,7 +82,7 @@ export const QuranSection: React.FC = () => {
             Curated Ayah of the Day
           </h2>
           <p className="text-slate-400 text-sm mt-0.5">
-            Offline rotating verses synchronized with the ImanCore Android glance widget suite
+            Offline rotating verses for daily reading in the ImanCore Android app
           </p>
         </div>
 

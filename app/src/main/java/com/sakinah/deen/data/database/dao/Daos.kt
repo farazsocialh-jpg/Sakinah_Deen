@@ -193,9 +193,6 @@ interface QuranDao {
     @Query("SELECT * FROM quran_ayahs WHERE surahNumber = :surahNumber AND ayahNumber = :ayahNumber LIMIT 1")
     suspend fun getAyah(surahNumber: Int, ayahNumber: Int): QuranAyahEntity?
 
-    @Query("SELECT * FROM quran_ayahs ORDER BY surahNumber ASC, ayahNumber ASC LIMIT 1 OFFSET :offset")
-    suspend fun getAyahByOffset(offset: Int): QuranAyahEntity?
-
     @Query("SELECT COUNT(*) FROM quran_ayahs WHERE surahNumber = :surahNumber")
     suspend fun countAyahs(surahNumber: Int): Int
 
@@ -212,13 +209,6 @@ interface QuranDao {
 
     @Query("SELECT COUNT(*) FROM quran_translations WHERE surahNumber = :surahNumber AND translationId = :translationId")
     suspend fun countTranslations(surahNumber: Int, translationId: Int): Int
-
-    /** Exact translation text for one ayah in the edition the user selected. */
-    @Query(
-        "SELECT translation FROM quran_translations " +
-            "WHERE surahNumber = :surahNumber AND ayahNumber = :ayahNumber AND translationId = :translationId LIMIT 1"
-    )
-    suspend fun getTranslationText(surahNumber: Int, ayahNumber: Int, translationId: Int): String?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTranslations(translations: List<QuranTranslationEntity>)
@@ -308,22 +298,6 @@ interface HadithDao {
         limit: Int = 100000,
         offset: Int = 0
     ): Flow<List<HadithEntryEntity>>
-
-    /** Sequential hadith rotation for the home-screen Hadith Card widget. */
-    @Query(
-        "SELECT * FROM hadith_entries WHERE languageCode = :languageCode " +
-            "ORDER BY bookKey ASC, hadithNumber ASC LIMIT 1 OFFSET :offset"
-    )
-    suspend fun getHadithByOffset(languageCode: String, offset: Int): HadithEntryEntity?
-
-    @Query("SELECT * FROM hadith_entries ORDER BY bookKey ASC, languageCode ASC, hadithNumber ASC LIMIT 1 OFFSET :offset")
-    suspend fun getAnyHadithByOffset(offset: Int): HadithEntryEntity?
-
-    @Query("SELECT COUNT(*) FROM hadith_entries WHERE languageCode = :languageCode")
-    suspend fun countHadithsByLanguage(languageCode: String): Int
-
-    @Query("SELECT COUNT(*) FROM hadith_entries")
-    suspend fun countAllHadiths(): Int
 
     @Query(
         "SELECT * FROM hadith_entries " +

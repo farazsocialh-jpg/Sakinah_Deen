@@ -56,7 +56,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sakinah.deen.R
-import com.sakinah.deen.WidgetNavigation
 import com.sakinah.deen.data.prefs.AppearancePreferences
 import com.sakinah.deen.data.prefs.SakinahPreferences
 import com.sakinah.deen.domain.astronomy.UserLocationProvider
@@ -134,10 +133,7 @@ private fun startScreenForObjective(objective: UserObjective): SakinahScreen =
 fun RootNavHost(
     /** Screen requested by an incoming Intent extra (e.g. "travel" from the car prompt). */
     navigateToExtra: String? = null,
-    /** Exact ayah/hadith target sent by a home-screen widget. */
-    widgetNavigation: WidgetNavigation? = null,
-    onNavigateToExtraHandled: () -> Unit = {},
-    onWidgetNavigationHandled: () -> Unit = {}
+    onNavigateToExtraHandled: () -> Unit = {}
 ) {
     val koinStarted = remember { GlobalContext.getOrNull() != null }
     val context = LocalContext.current
@@ -298,41 +294,13 @@ fun RootNavHost(
             "quran" -> SakinahScreen.Quran
             "ai_scholar", "scholar" -> SakinahScreen.AiScholar
             "hadith" -> SakinahScreen.Hadith
-            "salah", "prayer", "hijri" -> SakinahScreen.DailySalah
-            // Qibla is a dedicated screen (its title is still nav_travel); it is not a
-            // DailySalah tab, so a plain "travel" tap must keep opening the old Travel tab.
-            "qibla" -> SakinahScreen.Qibla
-            // The only in-app Tasbih counter lives in the Visual Salah Guide.
-            "guide", "tasbih" -> SakinahScreen.VisualGuide
+            "salah", "prayer" -> SakinahScreen.DailySalah
             "tools" -> SakinahScreen.ToolsHub
             "wealth" -> SakinahScreen.Wealth
             else -> null
         }
         if (destination != null) navigateTo(destination)
         onNavigateToExtraHandled()
-    }
-
-    // Widget taps carry the exact ayah/hadith to open. Nonces force the destination to
-    // re-scroll even when it is already the current screen (cold start and onNewIntent).
-    LaunchedEffect(widgetNavigation) {
-        val nav = widgetNavigation ?: return@LaunchedEffect
-        when {
-            nav.surahNumber > 0 && nav.ayahNumber > 0 -> {
-                targetSurahNumber = nav.surahNumber
-                targetAyahNumber = nav.ayahNumber
-                quranDeepLinkNonce++
-                navigateTo(SakinahScreen.Quran)
-            }
-            !nav.hadithBookKey.isNullOrBlank() && nav.hadithNumber > 0 -> {
-                targetHadithBookKey = nav.hadithBookKey
-                targetHadithNumber = nav.hadithNumber
-                targetHadithSectionHint = ""
-                targetHadithSearchQuery = ""
-                hadithDeepLinkNonce++
-                navigateTo(SakinahScreen.Hadith)
-            }
-        }
-        onWidgetNavigationHandled()
     }
 
     val startScreen = startScreenForObjective(appearanceConfig.objective)

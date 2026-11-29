@@ -119,12 +119,6 @@ import com.sakinah.deen.ui.components.SegmentedPillBar
 import com.sakinah.deen.data.quran.QuranOfflineStatus
 import com.sakinah.deen.ui.components.QuranOfflineStatusBanner
 import com.sakinah.deen.ui.rememberInject
-import com.sakinah.deen.widget.PrayerWindow
-import com.sakinah.deen.widget.WidgetPrefsStore
-import com.sakinah.deen.widget.WidgetStyle
-import com.sakinah.deen.widget.WidgetThemeMode
-import com.sakinah.deen.widget.resolveWidgetColors
-import com.sakinah.deen.widget.updateAllWidgets
 import com.sakinah.deen.ui.theme.FontScalePreset
 import com.sakinah.deen.ui.theme.ThemeMode as UiThemeMode
 import kotlinx.coroutines.launch
@@ -643,13 +637,6 @@ fun SettingsScreen(
 
                     SettingsSection.APPEARANCE_READING -> {
                         var themeExpanded by remember { mutableStateOf(true) }
-                        var widgetsExpanded by remember { mutableStateOf(false) }
-                        var widgetDefaultStyle by remember { mutableStateOf(WidgetStyle.FROSTED_GLASS) }
-                        var widgetDefaultTheme by remember { mutableStateOf(WidgetThemeMode.SYSTEM) }
-                        LaunchedEffect(Unit) {
-                            widgetDefaultStyle = WidgetPrefsStore.getDefaultStyle(context)
-                            widgetDefaultTheme = WidgetPrefsStore.getDefaultThemeMode(context)
-                        }
                         var salahExpanded by remember { mutableStateOf(false) }
                         var quranExpanded by remember { mutableStateOf(false) }
                         var hadithExpanded by remember { mutableStateOf(false) }
@@ -675,7 +662,6 @@ fun SettingsScreen(
                                 labelProvider = { it.label },
                                 onSelect = { mode ->
                                     appearancePrefs.update { it.copy(themeMode = mode) }
-                                    scope.launch { updateAllWidgets(context) }
                                     val sharedMode = when (mode) {
                                         UiThemeMode.LIGHT -> ThemeMode.LIGHT
                                         UiThemeMode.DARK -> ThemeMode.DARK
@@ -692,59 +678,6 @@ fun SettingsScreen(
                                 selected = appearanceConfig.palette,
                                 onSelect = { palette ->
                                     appearancePrefs.update { it.copy(palette = palette) }
-                                    scope.launch { updateAllWidgets(context) }
-                                }
-                            )
-                        }
-
-                        AppearanceAccordion(
-                            title = "Home Screen Widgets",
-                            summary = "Default style · ${widgetDefaultStyle.label}",
-                            expanded = widgetsExpanded,
-                            onToggle = { widgetsExpanded = !widgetsExpanded }
-                        ) {
-                            Text(
-                                text = "Used by widgets you add from now on. Every placed widget can still be restyled from its own settings.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            val widgetIsDark = when (appearanceConfig.themeMode) {
-                                UiThemeMode.DARK -> true
-                                UiThemeMode.LIGHT -> false
-                                UiThemeMode.SYSTEM -> isSystemInDarkTheme()
-                            }
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(WidgetStyle.entries) { style ->
-                                    WidgetStyleSwatchCard(
-                                        style = style,
-                                        isDark = widgetIsDark,
-                                        palette = appearanceConfig.palette,
-                                        selected = widgetDefaultStyle == style,
-                                        onClick = {
-                                            widgetDefaultStyle = style
-                                            scope.launch {
-                                                WidgetPrefsStore.setDefaultStyle(context, style)
-                                                updateAllWidgets(context)
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "Default theme mode",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            SegmentedPillBar(
-                                options = WidgetThemeMode.entries,
-                                selected = widgetDefaultTheme,
-                                labelProvider = { it.label },
-                                onSelect = { mode ->
-                                    widgetDefaultTheme = mode
-                                    scope.launch {
-                                        WidgetPrefsStore.setDefaultThemeMode(context, mode)
-                                        updateAllWidgets(context)
-                                    }
                                 }
                             )
                         }
@@ -859,7 +792,6 @@ fun SettingsScreen(
                                     labelProvider = { it.label },
                                     onSelect = { preset ->
                                         appearancePrefs.update { it.copy(fontScale = preset) }
-                                        scope.launch { updateAllWidgets(context) }
                                     }
                                 )
 
@@ -875,7 +807,6 @@ fun SettingsScreen(
                                     },
                                     valueRange = 16f..40f,
                                     onValueChangeFinished = {
-                                        scope.launch { updateAllWidgets(context) }
                                     }
                                 )
 
@@ -1265,7 +1196,6 @@ fun SettingsScreen(
                                                 )
                                             )
                                         }
-                                        scope.launch { updateAllWidgets(context) }
                                         showTranslationSheet = false
                                         translationQuery = ""
                                     }
@@ -1579,84 +1509,6 @@ fun AppearanceAccordion(
             }
         }
     }
-}
-
-/** A widget skin shown with its real surface, accent and text swatches. */
-@Composable
-private fun WidgetStyleSwatchCard(
-    style: WidgetStyle,
-    isDark: Boolean,
-    palette: com.sakinah.deen.ui.theme.SakinahPalette,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = resolveWidgetColors(style, isDark, PrayerWindow.DHUHR, palette)
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color(colors.background),
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) Color(colors.accent) else MaterialTheme.colorScheme.outline
-        ),
-        modifier = Modifier
-            .width(190.dp)
-            .heightIn(min = 104.dp)
-            .clickable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = style.label,
-                color = Color(colors.primaryText),
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = style.description,
-                color = Color(colors.secondaryText),
-                fontSize = 10.sp,
-                lineHeight = 13.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-            ) {
-                WidgetSwatchDot(color = Color(colors.background), bordered = true)
-                WidgetSwatchDot(color = Color(colors.accent))
-                WidgetSwatchDot(color = Color(colors.primaryText))
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = if (selected) "●" else "○",
-                    color = Color(colors.accent),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun WidgetSwatchDot(color: Color, bordered: Boolean = false) {
-    Box(
-        modifier = Modifier
-            .size(14.dp)
-            .clip(CircleShape)
-            .background(color)
-            .then(
-                if (bordered) {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                } else {
-                    Modifier
-                }
-            )
-    )
 }
 
 private fun formatBytes(bytes: Long): String = when {

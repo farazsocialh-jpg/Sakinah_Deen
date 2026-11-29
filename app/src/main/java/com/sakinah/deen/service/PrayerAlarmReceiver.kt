@@ -239,7 +239,12 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         )
         // Explicit call-site permission guard: the user may revoke POST_NOTIFICATIONS
         // between the earlier check and the actual post.
-        if (!canPostNotifications(context)) return
+        // Inline check as well as the helper so lint can see the guard at the call site.
+        if (ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED || !canPostNotifications(context)
+        ) return
         runCatching {
             NotificationManagerCompat.from(context).notify(LATE_NOTIFICATION_ID, notification)
         }.onSuccess {

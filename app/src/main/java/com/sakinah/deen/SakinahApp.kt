@@ -1,13 +1,8 @@
 package com.sakinah.deen
 
 import android.app.Application
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.util.Log
-import androidx.core.content.ContextCompat
-import androidx.glance.appwidget.updateAll
 import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -22,7 +17,6 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.sakinah.deen.service.NotificationChannels
 import com.sakinah.deen.service.PrayerAlarmScheduler
 import com.sakinah.deen.work.DailyHabitResetWorker
-import com.sakinah.deen.widget.WidgetPrefsStore
 import com.sakinah.deen.work.KoinWorkerFactory
 import com.sakinah.deen.work.SalahGuideReminderWorker
 import java.time.Duration
@@ -48,53 +42,6 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
 
     /** Outlives the Activity: background refresh of the cached prayer timetable. */
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    /**
-     * One unlock = exactly one ayah step. ACTION_USER_PRESENT is an implicit broadcast, so
-     * Android forbids manifest registration; this receiver is registered dynamically in
-     * [onCreate] and re-registered from MainActivity.onResume. It is re-armed as soon as
-     * the user returns to the app after the process was killed. No timer advances the verse.
-     */
-    private val userPresentReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action != Intent.ACTION_USER_PRESENT) return
-            applicationScope.launch(Dispatchers.IO) {
-                runCatching {
-                    WidgetPrefsStore.advanceAyahIndex(context.applicationContext)
-                    // Only the Verse Card is repainted; Hadith and the other widgets keep
-                    // their own state and are never cycled by an unlock.
-                    com.sakinah.deen.widget.VerseCardWidget().updateAll(context.applicationContext)
-                }
-            }
-        }
-    }
-
-    /** Time/date/timezone changes repaint only the widgets whose content depends on them. */
-    private val timeChangeReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            applicationScope.launch(Dispatchers.IO) {
-                val app = context.applicationContext
-                runCatching { com.sakinah.deen.widget.PrayerPulseWidget().updateAll(app) }
-                runCatching { com.sakinah.deen.widget.HijriCardWidget().updateAll(app) }
-            }
-        }
-    }
-
-    private var userPresentReceiverRegistered = false
-
-    /** Safe to call from onCreate and again from MainActivity.onResume. */
-    fun ensureUserPresentReceiver() {
-        if (userPresentReceiverRegistered) return
-        runCatching {
-            ContextCompat.registerReceiver(
-                this,
-                userPresentReceiver,
-                IntentFilter(Intent.ACTION_USER_PRESENT),
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-            userPresentReceiverRegistered = true
-        }
-    }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -139,23 +86,6 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
             runCatching { SakinahEncryptedDatabase.getInstance(this@SakinahApp, passphrase) }
         }
 
-        // ACTION_USER_PRESENT cannot be declared in the manifest on modern Android; see
-        // ensureUserPresentReceiver(). No ACTION_TIME_TICK / ACTION_SCREEN_ON here: a once-a-
-        // minute full widget repaint was both wasteful and made content look like it swapped.
-        ensureUserPresentReceiver()
-        runCatching {
-            ContextCompat.registerReceiver(
-                this,
-                timeChangeReceiver,
-                IntentFilter().apply {
-                    addAction(Intent.ACTION_TIME_CHANGED)
-                    addAction(Intent.ACTION_DATE_CHANGED)
-                    addAction(Intent.ACTION_TIMEZONE_CHANGED)
-                },
-                ContextCompat.RECEIVER_NOT_EXPORTED
-            )
-        }
-
         NotificationChannels.createChannels(this)
 
         // Subscribe this device to the daily reminders topic so server-side pushes reach it.
@@ -168,7 +98,6 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
         applicationScope.launch(Dispatchers.IO) {
             scheduleDailyHabitReset()
             scheduleSalahGuideReminder()
-            com.sakinah.deen.work.WidgetRefreshWorker.schedule(this@SakinahApp)
 
             // Restore exact alarms on cold start only for a location the user actually saved.
             // Never arm reminders for a bootstrap/default city before onboarding.

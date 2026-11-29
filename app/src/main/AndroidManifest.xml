@@ -70,20 +70,6 @@
             </intent-filter>
         </activity>
 
-        <!-- An activity-level android:permission gates the *caller*, so requiring
-             BLUETOOTH_CONNECT made the launcher (which does not hold it) unable to open the
-             configuration screen. The activity validates its appWidgetId and writes only that
-             widget's own preferences, so no caller permission is needed. -->
-        <activity
-            android:name=".widget.WidgetConfigActivity"
-            android:exported="true"
-            android:label="@string/widget_config_title"
-            android:theme="@style/Theme.Sakinah">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
-
         <!-- Firebase Cloud Messaging -->
         <service
             android:name=".service.SakinahFirebaseMessagingService"
@@ -125,105 +111,6 @@
                 <action android:name="com.sakinah.deen.ACTION_DISMISS_PRAYER" />
                 <action android:name="com.sakinah.deen.ACTION_MARK_PRAYED" />
             </intent-filter>
-        </receiver>
-
-        <!-- ImanCore Glance widget suite -->
-        <receiver
-            android:name=".widget.PrayerPulseWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_prayer_pulse_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
-                <action android:name="android.appwidget.action.APPWIDGET_DISABLE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/prayer_pulse_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.DhikrRingWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_dhikr_ring_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
-                <action android:name="android.appwidget.action.APPWIDGET_DISABLE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/dhikr_ring_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.VerseCardWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_verse_card_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
-                <action android:name="android.appwidget.action.APPWIDGET_DISABLE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/verse_card_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.HadithCardWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_hadith_card_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
-                <action android:name="android.appwidget.action.APPWIDGET_DISABLE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/hadith_card_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.HijriCardWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_hijri_card_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
-                <action android:name="android.appwidget.action.APPWIDGET_DISABLE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/hijri_card_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.QiblaCardWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_qibla_card_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
-                <action android:name="android.appwidget.action.APPWIDGET_DISABLE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/qibla_card_widget_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.ScholarCardWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_scholar_card_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
-                <action android:name="android.appwidget.action.APPWIDGET_DISABLE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/scholar_card_widget_info" />
         </receiver>
 
         <!-- Boot / clock / timezone restoration of exact alarms -->

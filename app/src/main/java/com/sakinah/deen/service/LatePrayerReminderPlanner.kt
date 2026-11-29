@@ -9,7 +9,7 @@ import java.time.ZonedDateTime
 /**
  * Pure planner for the end-of-window "have you prayed?" nudge.
  *
- * The window boundaries mirror the countdown shown on the prayer card/widget: each obligatory
+ * The window boundaries mirror the countdown shown on the prayer card: each obligatory
  * prayer runs until the next prayer begins (Fajr→Sunrise, Dhuhr→Asr, Asr→Maghrib,
  * Maghrib→Isha, Isha→the following Fajr). The alert sits at [DEFAULT_FRACTION] of that window
  * and is dropped when the instant is already in the past, so a late refresh never posts a

@@ -77,16 +77,6 @@ class FakeQuranDao : QuranDao {
     override suspend fun countAyahs(surahNumber: Int): Int =
         ayahs.values.count { it.surahNumber == surahNumber }
 
-    override suspend fun getAyahByOffset(offset: Int): QuranAyahEntity? =
-        ayahs.values.sortedWith(compareBy({ it.surahNumber }, { it.ayahNumber }))
-            .getOrNull(offset)
-
-    override suspend fun getTranslationText(
-        surahNumber: Int,
-        ayahNumber: Int,
-        translationId: Int
-    ): String? = translations[Triple(surahNumber, ayahNumber, translationId)]?.translation
-
     override suspend fun countAllAyahs(): Int = ayahs.size
 
     override suspend fun countSurahsWithAyahs(): Int =
@@ -194,20 +184,6 @@ class FakeHadithDao : HadithDao {
                 .take(limit)
         )
     }
-
-    override suspend fun getHadithByOffset(languageCode: String, offset: Int): HadithEntryEntity? =
-        entries.values.filter { it.languageCode == languageCode }
-            .sortedWith(compareBy({ it.bookKey }, { it.hadithNumber }))
-            .getOrNull(offset)
-
-    override suspend fun getAnyHadithByOffset(offset: Int): HadithEntryEntity? =
-        entries.values.sortedWith(compareBy({ it.bookKey }, { it.languageCode }, { it.hadithNumber }))
-            .getOrNull(offset)
-
-    override suspend fun countHadithsByLanguage(languageCode: String): Int =
-        entries.values.count { it.languageCode == languageCode }
-
-    override suspend fun countAllHadiths(): Int = entries.size
 
     override suspend fun getHadith(bookKey: String, languageCode: String, hadithNumber: Int): HadithEntryEntity? =
         entries[Triple(bookKey, languageCode, hadithNumber)]
