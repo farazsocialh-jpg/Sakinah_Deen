@@ -70,6 +70,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Diagnostic - built commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "github.sha=${{ github.sha }}"
+          echo "github.ref=${{ github.ref }}"
+          echo "github.event_name=${{ github.event_name }}"
+          echo "checked-out HEAD=$(git rev-parse HEAD)"
+          echo "checked-out HEAD subject=$(git log -1 --pretty=%s)"
+
       - name: Resolve version
         id: version
         shell: bash
