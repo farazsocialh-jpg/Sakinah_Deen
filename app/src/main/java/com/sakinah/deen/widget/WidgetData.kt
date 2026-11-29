@@ -30,6 +30,23 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
+
+
+private val WEEKDAY_DATE_FORMAT: java.time.format.DateTimeFormatter =
+    java.time.format.DateTimeFormatter.ofPattern("EEE, d MMM", java.util.Locale.ENGLISH)
+
+internal fun weekdayDate(date: LocalDate): String = date.format(WEEKDAY_DATE_FORMAT)
+
+internal fun shortWeekday(date: LocalDate): String =
+    date.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH)
+
+/** "Today", "Tomorrow" or "in N days" for a badge. */
+internal fun relativeDays(days: Int): String = when (days) {
+    0 -> "Today"
+    1 -> "Tomorrow"
+    else -> "in $days days"
+}
+
 private val TIME_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a")
 
 /** The five obligatory prayers in display order. */

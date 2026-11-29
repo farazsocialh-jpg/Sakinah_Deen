@@ -233,7 +233,7 @@ fun WidgetPill(
         style = TextStyle(
             color = content,
             fontSize = fontSize.sp,
-            fontWeight = if (solid || highlighted) FontWeight.Bold else FontWeight.SemiBold
+            fontWeight = if (solid || highlighted) FontWeight.Bold else FontWeight.Medium
         )
     )
 }
