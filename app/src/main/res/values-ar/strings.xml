@@ -649,6 +649,8 @@
     <string name="onboarding_decrease">تقليل</string>
     <string name="onboarding_setup_heading_named">الإعداد مرة واحدة، %1$s</string>
     <string name="onboarding_setup_heading">الإعداد مرة واحدة</string>
+    <string name="onboarding_all_set_heading_named">كل شيء جاهز، %1$s</string>
+    <string name="onboarding_all_set_heading">كل شيء جاهز</string>
     <string name="onboarding_setup_subtitle">لا حاجة لتعديل إعدادات الهاتف لاحقًا.</string>
     <string name="onboarding_perm_location_title">الموقع</string>
     <string name="onboarding_perm_location_reason">الصلاة والقبلة</string>

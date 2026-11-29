@@ -639,6 +639,8 @@
     <string name="onboarding_decrease">Decrease</string>
     <string name="onboarding_setup_heading_named">Set up once, %1$s</string>
     <string name="onboarding_setup_heading">Set up once</string>
+    <string name="onboarding_all_set_heading_named">You\'re all set, %1$s</string>
+    <string name="onboarding_all_set_heading">You\'re all set</string>
     <string name="onboarding_setup_subtitle">No need to tweak phone settings later.</string>
     <string name="onboarding_perm_location_title">Location</string>
     <string name="onboarding_perm_location_reason">Salah &amp; Qibla</string>

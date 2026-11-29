@@ -661,13 +661,17 @@ fun SalahScreen(
                             val count = deficits[p] ?: 0
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "${p.name} ($count missed)",
+                                    modifier = Modifier.weight(1f),
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 13.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Row(
@@ -681,9 +685,15 @@ fun SalahScreen(
                                             viewModel?.onIntent(SalahUiIntent.IncrementQadha(p))
                                         },
                                         shape = RoundedCornerShape(12.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp)
                                     ) {
-                                        Text("+1 Missed", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                        Text(
+                                            text = "+1 Missed",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
                                     }
                                     Button(
                                         onClick = {
@@ -691,7 +701,7 @@ fun SalahScreen(
                                             viewModel?.onIntent(SalahUiIntent.DecrementQadha(p))
                                         },
                                         shape = RoundedCornerShape(12.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 4.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = MaterialTheme.colorScheme.primary,
                                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -699,7 +709,13 @@ fun SalahScreen(
                                         // Cannot make up more prayers than are outstanding.
                                         enabled = count > 0
                                     ) {
-                                        Text("+1 Prayed", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                        Text(
+                                            text = "+1 Prayed",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
                                     }
                                 }
                             }

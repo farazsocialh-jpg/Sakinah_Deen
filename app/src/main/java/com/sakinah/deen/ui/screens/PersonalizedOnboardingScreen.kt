@@ -29,7 +29,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -47,11 +46,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,7 +79,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -991,9 +984,16 @@ private fun HeroZone(
                     )
                 }
                 else -> {
+                    // Step 6 is the permissions step (step 7 reuses the same closing hero).
+                    // The name entered on the welcome step is kept in the saved config, so a
+                    // non-blank name is always named here and a blank one falls back cleanly.
                     StepHeroIcon(Icons.Default.Mosque, accent, accentSoft)
                     Text(
-                        text = if (name.isNotBlank()) "You're all set, $name" else "You're all set",
+                        text = if (name.isNotBlank()) {
+                            stringResource(R.string.onboarding_all_set_heading_named, name)
+                        } else {
+                            stringResource(R.string.onboarding_all_set_heading)
+                        },
                         fontFamily = FontFamily.Serif,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
@@ -1119,26 +1119,6 @@ private fun AppearanceStep(
 ) {
     val name = draft.userName.trim()
     val palettes = remember { SakinahPalette.entries }
-    val initialIndex = remember { palettes.indexOf(draft.palette).coerceAtLeast(0) }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
-    val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
-    val scope = rememberCoroutineScope()
-
-    val centeredIndex by remember {
-        derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
-            layoutInfo.visibleItemsInfo.minByOrNull { item ->
-                kotlin.math.abs((item.offset + item.size / 2) - viewportCenter)
-            }?.index ?: initialIndex
-        }
-    }
-    LaunchedEffect(centeredIndex) {
-        val selected = palettes.getOrNull(centeredIndex) ?: return@LaunchedEffect
-        if (selected != draft.palette) {
-            onDraftChange(draft.copy(palette = selected))
-        }
-    }
 
     val darkPreview = when (draft.themeMode) {
         ThemeMode.DARK -> true
@@ -1177,73 +1157,72 @@ private fun AppearanceStep(
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Box(modifier = Modifier.fillMaxWidth().height(176.dp)) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(vertical = 58.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                flingBehavior = flingBehavior
+        // Every palette is laid out inline instead of inside a snapping LazyColumn. The step
+        // body already scrolls vertically; a nested wheel could trap that gesture and make
+        // later options (including Black & White) impossible to reach.
+        palettes.chunked(2).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                itemsIndexed(palettes) { index, palette ->
-                    val centered = index == centeredIndex
-                    Row(
+                row.forEach { palette ->
+                    val selected = palette == draft.palette
+                    Surface(
+                        onClick = {
+                            if (!selected) onDraftChange(draft.copy(palette = palette))
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) accentSoft else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = if (selected) accent.copy(alpha = 0.65f)
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                        ),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                if (centered) accentSoft else Color.Transparent
-                            )
-                            .clickable {
-                                if (!centered) {
-                                    scope.launch { listState.animateScrollToItem(index) }
-                                }
-                            }
-                            .padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            .weight(1f)
+                            .testTag("onboarding_palette_${palette.name}")
                     ) {
-                        val primary = if (darkPreview) palette.darkPreviewPrimary else palette.lightPreviewPrimary
-                        val secondary = if (darkPreview) palette.darkPreviewPrimary else palette.lightPreviewAccent
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(primary),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            val primary = if (darkPreview) palette.darkPreviewPrimary else palette.lightPreviewPrimary
+                            val secondary = if (darkPreview) palette.darkPreviewPrimary else palette.lightPreviewAccent
                             Box(
                                 modifier = Modifier
-                                    .size(14.dp)
+                                    .size(22.dp)
                                     .clip(CircleShape)
-                                    .background(secondary)
+                                    .background(primary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(11.dp)
+                                        .clip(CircleShape)
+                                        .background(secondary)
+                                )
+                            }
+                            Text(
+                                text = stringResource(palette.titleRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) accent else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                modifier = Modifier.weight(1f)
                             )
-                        }
-                        Text(
-                            text = stringResource(palette.titleRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (centered) FontWeight.Bold else FontWeight.Medium,
-                            color = if (centered) accent else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (centered) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = accent)
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .border(
-                        width = 1.dp,
-                        color = accent.copy(alpha = 0.65f),
-                        shape = RoundedCornerShape(14.dp)
-                    )
-            )
         }
 
         Text(

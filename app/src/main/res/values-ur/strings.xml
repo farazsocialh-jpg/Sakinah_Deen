@@ -616,6 +616,8 @@
     <string name="onboarding_decrease">کم کریں</string>
     <string name="onboarding_setup_heading_named">ایک بار ترتیب دیں، %1$s</string>
     <string name="onboarding_setup_heading">ایک بار ترتیب دیں</string>
+    <string name="onboarding_all_set_heading_named">آپ سب تیار ہیں، %1$s</string>
+    <string name="onboarding_all_set_heading">آپ سب تیار ہیں</string>
     <string name="onboarding_setup_subtitle">بعد میں فون کی ترتیبات بدلنے کی ضرورت نہیں۔</string>
     <string name="onboarding_perm_location_title">مقام</string>
     <string name="onboarding_perm_location_reason">نماز اور قبلہ</string>

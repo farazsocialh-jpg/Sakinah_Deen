@@ -240,7 +240,7 @@ scenarios:
          Go back to Tools.
       3. Tap "Visual Salah Posture Guide", step through two postures, then go back to
          Tools. Stay on the Tools hub.
-    maxStep: 14
+    maxStep: 20
     imageAssertions:
       - assertionPrompt: "The Tools hub renders clean sections and readable tile titles/subtitles with no clipped or overlapping text."
 

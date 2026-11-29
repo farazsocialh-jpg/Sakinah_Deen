@@ -121,7 +121,9 @@ data class CompassSensorState(
     /** Device pitch/roll away from flat, in degrees. */
     val tiltDeg: Float = 0f,
     /** Raw geomagnetic field is outside the 15..80 uT Earth range, so the heading is suspect. */
-    val isMagneticInterference: Boolean = false
+    val isMagneticInterference: Boolean = false,
+    /** False until a real azimuth sample arrives; the 0f initial value is not a heading. */
+    val hasReading: Boolean = false
 )
 
 /** Geomagnetic field magnitude range a phone can read outdoors without local interference. */
@@ -141,6 +143,7 @@ fun rememberTrueNorthCompassState(
     var hasSensor by remember { mutableStateOf(false) }
     var tiltDeg by remember { mutableFloatStateOf(0f) }
     var magneticInterference by remember { mutableStateOf(false) }
+    var hasReading by remember { mutableStateOf(false) }
 
     val declination = remember(latitude, longitude) {
         GeomagneticField(
@@ -152,6 +155,9 @@ fun rememberTrueNorthCompassState(
     }
 
     DisposableEffect(context, enabled, declination, lifecycleOwner) {
+        // A heading remembered from an earlier mode is not a live reading: hide overlays that
+        // depend on it until this registration produces a fresh azimuth sample.
+        if (!enabled) hasReading = false
         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val rotationSensor = sensorManager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -215,6 +221,7 @@ fun rememberTrueNorthCompassState(
                 val pitch = Math.toDegrees(orientation[1].toDouble()).toFloat()
                 val roll = Math.toDegrees(orientation[2].toDouble()).toFloat()
                 tiltDeg = sqrt(pitch * pitch + roll * roll).coerceIn(0f, 90f)
+                hasReading = true
 
                 if (!hasInitial) {
                     smoothedAzimuth = trueAzimuth
@@ -279,7 +286,8 @@ fun rememberTrueNorthCompassState(
         hasSensor = hasSensor,
         accuracy = mappedAccuracy,
         tiltDeg = tiltDeg,
-        isMagneticInterference = magneticInterference
+        isMagneticInterference = magneticInterference,
+        hasReading = hasReading
     )
 }
 

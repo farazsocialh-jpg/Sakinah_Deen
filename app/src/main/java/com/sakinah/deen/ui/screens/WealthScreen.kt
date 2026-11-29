@@ -607,7 +607,7 @@ private fun ZakatNumberField(
         onValueChange = { input ->
             val sanitized = input.filter { it.isDigit() || it == '.' || it == '-' }
             if (sanitized.count { it == '.' } <= 1) {
-                onValueChange(sanitized)
+                onValueChange(stripLeadingZeros(sanitized))
             }
         },
         label = { Text(label) },
@@ -620,6 +620,22 @@ private fun ZakatNumberField(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp)
     )
+}
+
+/**
+ * The fields start at "0", so typing straight into one would otherwise produce "010000".
+ * Drop redundant zeroes while keeping an empty field, a single zero and decimals well formed.
+ */
+internal fun stripLeadingZeros(raw: String): String {
+    if (raw.isEmpty()) return raw
+    val sign = if (raw.startsWith('-')) "-" else ""
+    val unsigned = if (sign.isEmpty()) raw else raw.drop(1)
+    val trimmed = unsigned.dropWhile { it == '0' }
+    return when {
+        trimmed.isEmpty() -> "${sign}0"
+        trimmed.startsWith('.') -> "${sign}0$trimmed"
+        else -> "$sign$trimmed"
+    }
 }
 
 private fun validationError(raw: String): String? = when {

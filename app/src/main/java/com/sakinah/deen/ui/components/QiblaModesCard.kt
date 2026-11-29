@@ -1,25 +1,16 @@
 package com.sakinah.deen.ui.components
 
 import android.Manifest
-import androidx.annotation.Keep
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
-import android.webkit.ConsoleMessage
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.util.LruCache
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -44,7 +35,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -59,10 +49,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -70,32 +64,43 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.zIndex
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.webkit.WebViewAssetLoader
-import com.sakinah.deen.BuildConfig
+import com.sakinah.deen.data.prefs.SakinahPreferences
 import com.sakinah.deen.domain.qibla.CompassSensorState
+import com.sakinah.deen.domain.qibla.QIBLA_TILT_THRESHOLD_DEG
 import com.sakinah.deen.domain.qibla.QiblaAction
 import com.sakinah.deen.domain.qibla.QiblaMath
 import com.sakinah.deen.domain.qibla.QiblaPermissionState
 import com.sakinah.deen.domain.qibla.QiblaStatus
 import com.sakinah.deen.domain.qibla.QiblaUiState
 import com.sakinah.deen.domain.qibla.rememberTrueNorthCompassState
-import com.sakinah.deen.data.prefs.SakinahPreferences
 import com.sakinah.deen.ui.theme.DaifAmber
 import com.sakinah.deen.ui.theme.SahihGreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.max
+import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.tan
 
 enum class QiblaMode(val label: String) {
     COMPASS("Compass"),
@@ -103,22 +108,22 @@ enum class QiblaMode(val label: String) {
     SUN("Sun")
 }
 
-/**
- * Virtual origin the bundled Leaflet page is served from. WebViewAssetLoader owns the
- * Android-reserved `appassets.androidplatform.net` domain, so the document has a real https
- * origin (instead of loadDataWithBaseURL's opaque origin) and leaflet.js/css plus tiles load
- * without cross-origin blocking. No custom trust anchors are needed: the platform chains its
- * certificate to the system trust store.
- */
-private const val QIBLA_MAP_DOMAIN = "appassets.androidplatform.net"
-private const val QIBLA_MAP_URL = "https://$QIBLA_MAP_DOMAIN/assets/leaflet/qibla_map.html"
-
 /** Remembers that the location permission was actually requested, to tell a permanent denial from a first ask. */
 private const val QIBLA_PERMISSION_PREFS = "qibla_permission_state"
 private const val KEY_LOCATION_PERMISSION_REQUESTED = "location_permission_requested"
 
-/** How long the map may stay without a single rendered tile before the native fallback wins. */
-private const val MAP_LOAD_TIMEOUT_MS = 12_000L
+/** OpenStreetMap tile layer: a North-up 3x3 grid centred on the user's exact coordinates. */
+private val OSM_TILE_URL = "https://tile.openstreetmap.org/$OSM_TILE_ZOOM/%d/%d.png"
+private const val OSM_TILE_ZOOM = 17
+private const val OSM_TILE_SIZE_PX = 256
+private const val OSM_TILE_RADIUS = 1
+private const val OSM_USER_AGENT = "ImanCore/1.0 (Android; support@insightsltd.com)"
+private const val OSM_TILE_CACHE_MAX_BYTES = 12 * 1024 * 1024
+private const val OSM_TILE_TIMEOUT_MS = 12_000L
+
+/** Highlight the facing cone and Qibla ray once they agree within this tolerance. */
+private const val MAP_ALIGNMENT_TOLERANCE_DEG = 5f
+private const val MAP_FACING_CONE_HALF_ANGLE_DEG = 18f
 
 @Composable
 fun QiblaModesCard(
@@ -218,13 +223,22 @@ fun QiblaModesCard(
     val distanceKm = remember(latitude, longitude) { QiblaMath.distanceToKaabaKm(latitude, longitude) }
     val cardinal = remember(qiblaBearing) { QiblaMath.cardinalDirection(qiblaBearing) }
 
-    // Listeners exist only while the Compass mode is on screen: switching to Map/Sun, leaving
-    // the Qibla tab or pausing the app all release the magnetometer.
+    // The Map tab draws a live facing cone, so it needs the same true-north azimuth as Compass.
+    // Sun mode and leaving the Qibla tab still release the magnetometer.
     val sensorState = rememberTrueNorthCompassState(
         latitude = latitude,
         longitude = longitude,
-        enabled = mode == QiblaMode.COMPASS
+        enabled = mode == QiblaMode.COMPASS || mode == QiblaMode.MAP
     )
+
+    // A cone is only drawn after a real, trustworthy compass sample. The zero-initialised
+    // azimuth must never be rendered as a facing direction before the first reading arrives.
+    val mapFacingAzimuth = sensorState
+        .takeIf {
+            it.hasReading && it.hasSensor && !it.needsCalibration &&
+                !it.isMagneticInterference && it.tiltDeg <= QIBLA_TILT_THRESHOLD_DEG
+        }
+        ?.trueNorthAzimuth
 
     val status = QiblaStatus(
         permission = permission,
@@ -299,7 +313,8 @@ fun QiblaModesCard(
                 latitude = latitude,
                 longitude = longitude,
                 qiblaBearing = qiblaBearing,
-                distanceKm = distanceKm
+                distanceKm = distanceKm,
+                facingAzimuthDeg = mapFacingAzimuth
             )
 
             QiblaMode.COMPASS -> QiblaCompassPanel(
@@ -520,78 +535,158 @@ private fun actionLabel(action: QiblaAction): String = when (action) {
 /* Map mode                                                                                  */
 /* ---------------------------------------------------------------------------------------- */
 
-private enum class MapLoadState { LOADING, READY, FAILED }
+private sealed interface TileLoadResult {
+    data object Loading : TileLoadResult
+    data object Failed : TileLoadResult
+    data class Ready(val tiles: List<LoadedOsmTile>) : TileLoadResult
+}
 
-@SuppressLint("SetJavaScriptEnabled")
+internal data class OsmTileAnchor(
+    val centerTileX: Int,
+    val centerTileY: Int,
+    /** Exact position of the user inside the centre tile, in tile pixels. */
+    val fractionXPx: Float,
+    val fractionYPx: Float
+)
+
+internal data class OsmTileSpec(val x: Int, val y: Int) {
+    // Locale.US keeps the URL digits ASCII under any device language.
+    val url: String get() = String.format(Locale.US, OSM_TILE_URL, x, y)
+}
+
+internal data class LoadedOsmTile(val spec: OsmTileSpec, val image: ImageBitmap)
+
+/** Web Mercator tile indices plus the exact sub-tile pixel position of the given coordinates. */
+internal fun osmTileAnchor(
+    latitude: Double,
+    longitude: Double,
+    zoom: Int = OSM_TILE_ZOOM
+): OsmTileAnchor {
+    if (!latitude.isFinite() || !longitude.isFinite()) {
+        val middle = 1 shl (zoom - 1)
+        return OsmTileAnchor(middle, middle, OSM_TILE_SIZE_PX / 2f, OSM_TILE_SIZE_PX / 2f)
+    }
+    val tileCount = 1 shl zoom
+    val safeLat = latitude.coerceIn(-85.05112878, 85.05112878)
+    val safeLon = ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+    val latRad = Math.toRadians(safeLat)
+    val x = (safeLon + 180.0) / 360.0 * tileCount
+    val y = (1.0 - ln(tan(latRad) + 1.0 / cos(latRad)) / PI) / 2.0 * tileCount
+    val centerX = floor(x).toInt().coerceIn(0, tileCount - 1)
+    val centerY = floor(y).toInt().coerceIn(0, tileCount - 1)
+    return OsmTileAnchor(
+        centerTileX = centerX,
+        centerTileY = centerY,
+        fractionXPx = ((x - centerX) * OSM_TILE_SIZE_PX).toFloat()
+            .coerceIn(0f, OSM_TILE_SIZE_PX.toFloat()),
+        fractionYPx = ((y - centerY) * OSM_TILE_SIZE_PX).toFloat()
+            .coerceIn(0f, OSM_TILE_SIZE_PX.toFloat())
+    )
+}
+
+/** The 3x3 tile grid around [anchor], wrapping longitudes and clamping polar latitudes. */
+internal fun osmTileSpecs(anchor: OsmTileAnchor, radius: Int = OSM_TILE_RADIUS): List<OsmTileSpec> {
+    val tileCount = 1 shl OSM_TILE_ZOOM
+    return buildList {
+        for (dy in -radius..radius) {
+            for (dx in -radius..radius) {
+                val x = Math.floorMod(anchor.centerTileX + dx, tileCount)
+                val y = (anchor.centerTileY + dy).coerceIn(0, tileCount - 1)
+                add(OsmTileSpec(x, y))
+            }
+        }
+    }
+}
+
+/** Signed tile distance from the centre, including across the antimeridian. */
+internal fun wrappedTileDelta(x: Int, centerX: Int, zoom: Int = OSM_TILE_ZOOM): Int {
+    val tileCount = 1 shl zoom
+    var delta = x - centerX
+    if (delta > tileCount / 2) delta -= tileCount
+    if (delta < -tileCount / 2) delta += tileCount
+    return delta
+}
+
+/** Smallest angle between two bearings (0..180), used for the ±5° alignment highlight. */
+internal fun angularDistanceDeg(first: Float, second: Float): Float =
+    abs(shortestAngleDelta(first, second))
+
+/** Small bitmap cache so panning back over the same tiles does not hit the network again. */
+private object OsmTileCache {
+    private val cache = object : LruCache<String, Bitmap>(OSM_TILE_CACHE_MAX_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+    }
+
+    @Synchronized
+    fun get(url: String): Bitmap? = cache.get(url)
+
+    @Synchronized
+    fun put(url: String, bitmap: Bitmap) {
+        if (cache.get(url) == null) cache.put(url, bitmap)
+    }
+}
+
+/** Blocking tile fetch; always called from Dispatchers.IO. */
+private fun loadOsmTile(spec: OsmTileSpec): LoadedOsmTile? {
+    OsmTileCache.get(spec.url)?.let { return LoadedOsmTile(spec, it.asImageBitmap()) }
+
+    val bitmap = runCatching {
+        val connection = (URL(spec.url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", OSM_USER_AGENT)
+            setRequestProperty("Accept", "image/png,image/*,*/*;q=0.8")
+            connectTimeout = 8_000
+            readTimeout = 8_000
+            instanceFollowRedirects = true
+            doInput = true
+        }
+        try {
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                android.util.Log.w("QiblaMap", "Tile ${spec.url} returned HTTP $code")
+                return@runCatching null
+            }
+            connection.inputStream.buffered().use { BitmapFactory.decodeStream(it) }
+        } finally {
+            connection.disconnect()
+        }
+    }.onFailure { err ->
+        android.util.Log.w("QiblaMap", "Tile ${spec.url} failed", err)
+    }.getOrNull() ?: return null
+
+    OsmTileCache.put(spec.url, bitmap)
+    return LoadedOsmTile(spec, bitmap.asImageBitmap())
+}
+
+@Composable
+private fun rememberOsmTiles(anchor: OsmTileAnchor, reloadToken: Int): TileLoadResult {
+    val key = Triple(anchor.centerTileX, anchor.centerTileY, reloadToken)
+    var result by remember(key) { mutableStateOf<TileLoadResult>(TileLoadResult.Loading) }
+    LaunchedEffect(key) {
+        val loaded = withTimeoutOrNull(OSM_TILE_TIMEOUT_MS) {
+            osmTileSpecs(anchor).map { spec ->
+                async(Dispatchers.IO) { loadOsmTile(spec) }
+            }.awaitAll().filterNotNull()
+        }
+        result = if (loaded.isNullOrEmpty()) TileLoadResult.Failed else TileLoadResult.Ready(loaded)
+    }
+    return result
+}
+
 @Composable
 private fun QiblaMapView(
     latitude: Double,
     longitude: Double,
     qiblaBearing: Float,
-    distanceKm: Int
+    distanceKm: Int,
+    facingAzimuthDeg: Float?
 ) {
-    val context = LocalContext.current
-    var loadState by remember(latitude, longitude) { mutableStateOf(MapLoadState.LOADING) }
-    var failureReason by remember(latitude, longitude) { mutableStateOf<String?>(null) }
     var reloadToken by remember(latitude, longitude) { mutableIntStateOf(0) }
-    val webViewHolder = remember { mutableStateOf<WebView?>(null) }
-
-    // Serves assets/leaflet/* from https://appassets.androidplatform.net/… with correct MIME
-    // types and CORS headers, so Leaflet is not blocked as a cross-origin script.
-    val assetLoader = remember(context) {
-        WebViewAssetLoader.Builder()
-            .setDomain(QIBLA_MAP_DOMAIN)
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
-            .build()
-    }
-
-    val mapUrl = remember(latitude, longitude, qiblaBearing, reloadToken) {
-        buildString {
-            append(QIBLA_MAP_URL)
-            append("?lat=").append(latitude)
-            append("&lon=").append(longitude)
-            append("&qibla=").append(qiblaBearing)
-            append("&r=").append(reloadToken)
-        }
-    }
-
-    // Watchdog: an empty WebView that never paints a tile must not look like a working map.
-    LaunchedEffect(mapUrl) {
-        loadState = MapLoadState.LOADING
-        failureReason = null
-        delay(MAP_LOAD_TIMEOUT_MS)
-        if (loadState == MapLoadState.LOADING) {
-            failureReason = "Timed out while loading street tiles."
-            loadState = MapLoadState.FAILED
-        }
-    }
-
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        webViewHolder.value?.onResume()
-        webViewHolder.value?.evaluateJavascript(
-            "window.invalidateMapSize && window.invalidateMapSize()",
-            null
-        )
-    }
-    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
-        webViewHolder.value?.onPause()
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            webViewHolder.value?.let { webView ->
-                (webView.parent as? android.view.ViewGroup)?.removeView(webView)
-                runCatching { webView.stopLoading() }
-                runCatching { webView.destroy() }
-            }
-            webViewHolder.value = null
-        }
-    }
-
-    fun fail(reason: String) {
-        failureReason = reason
-        loadState = MapLoadState.FAILED
-    }
+    val anchor = remember(latitude, longitude) { osmTileAnchor(latitude, longitude) }
+    val tileResult = rememberOsmTiles(anchor, reloadToken)
+    val aligned = facingAzimuthDeg?.let {
+        angularDistanceDeg(it, qiblaBearing) <= MAP_ALIGNMENT_TOLERANCE_DEG
+    } ?: false
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
@@ -600,169 +695,25 @@ private fun QiblaMapView(
                 .height(230.dp)
                 .clip(RoundedCornerShape(12.dp))
         ) {
-            // Permanent native base layer underneath the WebView: remote tiles may be slow,
-            // blocked, or fail after the first paint. Any transparent gap in the WebView now
-            // reveals this grid and bearing instead of a blank panel.
+            // The drawn grid is painted first: it is the immediate placeholder while tiles
+            // load and the offline fallback if no tile can be fetched at all.
             QiblaMapBaseLayer(
+                anchor = anchor,
+                tiles = (tileResult as? TileLoadResult.Ready)?.tiles.orEmpty(),
                 qiblaBearing = qiblaBearing,
                 distanceKm = distanceKm,
-                reason = failureReason,
-                failed = loadState == MapLoadState.FAILED,
+                facingAzimuthDeg = facingAzimuthDeg,
+                aligned = aligned,
+                failed = tileResult is TileLoadResult.Failed,
                 onRetry = { reloadToken++ },
-                modifier = Modifier
-                    .matchParentSize()
-                    .zIndex(0f)
+                modifier = Modifier.matchParentSize()
             )
 
-            AndroidView(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(1f),
-                factory = { webContext ->
-                    WebView(webContext).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.allowFileAccess = false
-                        settings.allowContentAccess = false
-                        settings.setGeolocationEnabled(false)
-                        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                        settings.loadsImagesAutomatically = true
-                        settings.userAgentString =
-                            System.getProperty("http.agent").orEmpty() +
-                            " ImanCore/${BuildConfig.VERSION_NAME}"
-                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
-
-                        webChromeClient = object : WebChromeClient() {
-                            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
-                                android.util.Log.d(
-                                    "QiblaMapJS",
-                                    "${consoleMessage?.message()} @${consoleMessage?.sourceId()}:${consoleMessage?.lineNumber()}"
-                                )
-                                return true
-                            }
-                        }
-
-                        webViewClient = object : WebViewClient() {
-                            override fun shouldInterceptRequest(
-                                view: WebView?,
-                                request: WebResourceRequest?
-                            ): android.webkit.WebResourceResponse? {
-                                val url = request?.url ?: return null
-                                return assetLoader.shouldInterceptRequest(url)
-                            }
-
-                            override fun shouldOverrideUrlLoading(
-                                view: WebView?,
-                                request: WebResourceRequest?
-                            ): Boolean {
-                                // Keep the map on its own page; nothing may navigate the WebView away.
-                                val url = request?.url?.toString().orEmpty()
-                                return !url.startsWith(QIBLA_MAP_URL, ignoreCase = true)
-                            }
-
-                            override fun onReceivedError(
-                                view: WebView?,
-                                request: WebResourceRequest?,
-                                error: WebResourceError?
-                            ) {
-                                android.util.Log.e(
-                                    "QiblaMap",
-                                    "onReceivedError: ${error?.description} for ${request?.url}"
-                                )
-                                if (request?.isForMainFrame == true) {
-                                    fail(error?.description?.toString() ?: "Map page failed to load.")
-                                }
-                            }
-
-                            override fun onReceivedHttpError(
-                                view: WebView?,
-                                request: WebResourceRequest?,
-                                errorResponse: android.webkit.WebResourceResponse?
-                            ) {
-                                android.util.Log.e(
-                                    "QiblaMap",
-                                    "onReceivedHttpError: ${errorResponse?.statusCode} for ${request?.url}"
-                                )
-                                if (request?.isForMainFrame == true) {
-                                    fail("Map page returned HTTP ${errorResponse?.statusCode}.")
-                                }
-                            }
-
-                            override fun onRenderProcessGone(
-                                view: WebView?,
-                                detail: android.webkit.RenderProcessGoneDetail?
-                            ): Boolean {
-                                android.util.Log.e("QiblaMap", "WebView renderer died")
-                                fail("The map renderer stopped unexpectedly.")
-                                return true
-                            }
-                        }
-
-                        val mainHandler = Handler(Looper.getMainLooper())
-                        addJavascriptInterface(
-                            QiblaMapBridge(
-                                onReadyCallback = {
-                                    android.util.Log.d("QiblaMap", "Leaflet page ready")
-                                    mainHandler.post {
-                                        // Leaflet being ready is not the same as tiles being painted.
-                                        // Keep the native base layer up until the first tile loads.
-                                        webViewHolder.value?.evaluateJavascript(
-                                            "window.invalidateMapSize && window.invalidateMapSize()",
-                                            null
-                                        )
-                                    }
-                                },
-                                onTileLoadedCallback = {
-                                    mainHandler.post {
-                                        loadState = MapLoadState.READY
-                                        failureReason = null
-                                    }
-                                },
-                                onErrorCallback = { reason ->
-                                    mainHandler.post {
-                                        fail(
-                                            when (reason) {
-                                                "tiles_unavailable" -> "Street tiles are unreachable on this network."
-                                                "leaflet_missing" -> "The bundled map library failed to load."
-                                                "bad_coordinates" -> "Location coordinates are missing."
-                                                else -> "Map error: $reason"
-                                            }
-                                        )
-                                    }
-                                },
-                                onDebugCallback = { message ->
-                                    // Bridge diagnostics are only useful while developing; a
-                                    // release build must not write WebView URLs to logcat.
-                                    if (com.sakinah.deen.BuildConfig.DEBUG) {
-                                        android.util.Log.d("QiblaMapBT", message)
-                                    }
-                                }
-                            ),
-                            "QiblaBridge"
-                        )
-                        webViewHolder.value = this
-                        tag = mapUrl
-                        loadUrl(mapUrl)
-                    }
-                },
-                update = { webView ->
-                    // Retry / location change reloads the page instead of stacking new WebViews.
-                    if (webView.tag != mapUrl) {
-                        webView.tag = mapUrl
-                        webView.loadUrl(mapUrl)
-                    }
-                }
-            )
-
-            // A small progress pill above both layers: it communicates that real
-            // street tiles are still being fetched without hiding the offline bearing graphic.
-            if (loadState == MapLoadState.LOADING) {
+            if (tileResult is TileLoadResult.Loading) {
                 Surface(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 10.dp)
-                        .zIndex(2f),
+                        .padding(top = 10.dp),
                     shape = RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
                 ) {
@@ -783,27 +734,10 @@ private fun QiblaMapView(
                     }
                 }
             }
-
-            // The WebView is above the base layer, so expose retry here where it stays tappable.
-            if (loadState == MapLoadState.FAILED) {
-                Button(
-                    onClick = { reloadToken++ },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 10.dp)
-                        .zIndex(2f)
-                ) {
-                    Text("Retry map", fontSize = 12.sp)
-                }
-            }
         }
 
         Text(
-            text = if (loadState == MapLoadState.READY) {
-                "Align yourself with the green dashed line relative to your building or street."
-            } else {
-                "Map tiles need a network connection — Compass and Sun modes work offline."
-            },
+            text = "Align yourself with the dashed line relative to your building or street.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -811,22 +745,27 @@ private fun QiblaMapView(
 }
 
 /**
- * Native map layer that stays visible until real street tiles are ready. It draws a high-contrast
- * grid, the user's location, the Kaaba marker and the Qibla bearing so Map mode always conveys
- * useful information even when the WebView is loading or completely offline.
+ * Real North-up OSM tiles (once loaded) under the Qibla bearing canvas. The drawn grid is
+ * painted first as the immediate placeholder and the offline fallback. The facing cone tracks
+ * the live compass azimuth; cone, ray and bottom pill are highlighted within ±5° of alignment.
  */
 @Composable
 private fun QiblaMapBaseLayer(
+    anchor: OsmTileAnchor,
+    tiles: List<LoadedOsmTile>,
     qiblaBearing: Float,
     distanceKm: Int,
-    reason: String?,
+    facingAzimuthDeg: Float?,
+    aligned: Boolean,
     failed: Boolean,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val gridColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)
-    val bearingColor = MaterialTheme.colorScheme.primary
+    val rayColor = if (aligned) SahihGreen else MaterialTheme.colorScheme.primary
     val pinColor = MaterialTheme.colorScheme.onSurface
+    val outlineColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceVariant
@@ -837,11 +776,14 @@ private fun QiblaMapBaseLayer(
                     .matchParentSize()
                     .semantics {
                         contentDescription =
-                            "Stylised map showing Qibla bearing ${qiblaBearing.roundToInt()} degrees from true north"
+                            "North-up street map showing Qibla bearing ${qiblaBearing.roundToInt()} degrees from true north"
                     }
             ) {
                 val width = size.width
                 val height = size.height
+                val centre = Offset(width / 2f, height / 2f)
+
+                // Immediate placeholder / offline fallback: the original drawn grid.
                 for (index in 1..5) {
                     val x = width * index / 6f
                     val y = height * index / 6f
@@ -849,42 +791,124 @@ private fun QiblaMapBaseLayer(
                     drawLine(gridColor, Offset(0f, y), Offset(width, y), strokeWidth = 1.5f)
                 }
 
-                val centre = Offset(width / 2f, height / 2f)
-                val radius = minOf(width, height) * 0.36f
-                val radians = Math.toRadians(qiblaBearing.toDouble())
+                // North-up 3x3 tile grid: the user's exact lat/lon lands on the canvas centre.
+                if (tiles.isNotEmpty()) {
+                    val gridPx = OSM_TILE_SIZE_PX * (OSM_TILE_RADIUS * 2 + 1).toFloat()
+                    val tileScale = max(width, height) / gridPx
+                    translate(centre.x, centre.y) {
+                        scale(tileScale, tileScale) {
+                            tiles.forEach { tile ->
+                                val dx = wrappedTileDelta(tile.spec.x, anchor.centerTileX)
+                                val dy = tile.spec.y - anchor.centerTileY
+                                drawImage(
+                                    image = tile.image,
+                                    dstOffset = IntOffset(
+                                        (dx * OSM_TILE_SIZE_PX - anchor.fractionXPx).roundToInt(),
+                                        (dy * OSM_TILE_SIZE_PX - anchor.fractionYPx).roundToInt()
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+
+                val radius = minOf(width, height) * 0.34f
+                val bearingRad = Math.toRadians(qiblaBearing.toDouble())
                 val kaaba = Offset(
-                    centre.x + sin(radians).toFloat() * radius,
-                    centre.y - cos(radians).toFloat() * radius
+                    centre.x + sin(bearingRad).toFloat() * radius,
+                    centre.y - cos(bearingRad).toFloat() * radius
                 )
 
+                // Live facing cone, anchored at the centre dot and rotated by true azimuth.
+                // It is omitted entirely until a valid compass reading exists.
+                if (facingAzimuthDeg != null) {
+                    val coneRadius = radius * 0.82f
+                    val conePath = Path().apply {
+                        moveTo(centre.x, centre.y)
+                        var angle = -MAP_FACING_CONE_HALF_ANGLE_DEG
+                        while (angle <= MAP_FACING_CONE_HALF_ANGLE_DEG) {
+                            val rad = Math.toRadians((facingAzimuthDeg + angle).toDouble())
+                            lineTo(
+                                centre.x + sin(rad).toFloat() * coneRadius,
+                                centre.y - cos(rad).toFloat() * coneRadius
+                            )
+                            angle += 4f
+                        }
+                        close()
+                    }
+                    drawPath(
+                        path = conePath,
+                        color = rayColor.copy(alpha = if (aligned) 0.30f else 0.18f)
+                    )
+
+                    val facingRad = Math.toRadians(facingAzimuthDeg.toDouble())
+                    val tip = Offset(
+                        centre.x + sin(facingRad).toFloat() * coneRadius,
+                        centre.y - cos(facingRad).toFloat() * coneRadius
+                    )
+                    drawLine(outlineColor, centre, tip, strokeWidth = 5f, cap = StrokeCap.Round)
+                    drawLine(rayColor, centre, tip, strokeWidth = 2.5f, cap = StrokeCap.Round)
+                    val tipBase = Offset(
+                        tip.x - sin(facingRad).toFloat() * 12f,
+                        tip.y + cos(facingRad).toFloat() * 12f
+                    )
+                    val perpendicular = Offset(
+                        cos(facingRad).toFloat() * 7f,
+                        sin(facingRad).toFloat() * 7f
+                    )
+                    drawPath(
+                        path = Path().apply {
+                            moveTo(tip.x, tip.y)
+                            lineTo(tipBase.x + perpendicular.x, tipBase.y + perpendicular.y)
+                            lineTo(tipBase.x - perpendicular.x, tipBase.y - perpendicular.y)
+                            close()
+                        },
+                        color = rayColor
+                    )
+                }
+
+                // Dashed Qibla ray with a contrasting halo so it stays crisp over any tile.
                 var travelled = 0f
                 while (travelled < 0.92f) {
                     val next = minOf(travelled + 0.07f, 1f)
+                    val start = Offset(
+                        centre.x + (kaaba.x - centre.x) * travelled,
+                        centre.y + (kaaba.y - centre.y) * travelled
+                    )
+                    val end = Offset(
+                        centre.x + (kaaba.x - centre.x) * next,
+                        centre.y + (kaaba.y - centre.y) * next
+                    )
+                    drawLine(outlineColor, start, end, strokeWidth = 8f, cap = StrokeCap.Round)
                     drawLine(
-                        color = bearingColor,
-                        start = Offset(
-                            centre.x + (kaaba.x - centre.x) * travelled,
-                            centre.y + (kaaba.y - centre.y) * travelled
-                        ),
-                        end = Offset(
-                            centre.x + (kaaba.x - centre.x) * next,
-                            centre.y + (kaaba.y - centre.y) * next
-                        ),
-                        strokeWidth = 3f,
+                        color = rayColor,
+                        start = start,
+                        end = end,
+                        strokeWidth = if (aligned) 4.5f else 3.5f,
                         cap = StrokeCap.Round
                     )
                     travelled += 0.12f
                 }
 
-                drawCircle(color = pinColor, radius = 11f, center = centre)
-                drawCircle(color = bearingColor, radius = 6f, center = centre)
+                drawCircle(color = outlineColor, radius = 12f, center = centre)
+                drawCircle(color = if (aligned) SahihGreen else pinColor, radius = 9f, center = centre)
+                drawCircle(color = rayColor, radius = 4f, center = centre)
                 drawCircle(
-                    color = bearingColor,
-                    radius = 11f,
+                    color = outlineColor,
+                    radius = 13f,
                     center = kaaba,
-                    style = Stroke(width = 3f)
+                    style = Stroke(width = 5f)
                 )
-                drawCircle(color = bearingColor, radius = 4f, center = kaaba)
+                drawCircle(color = rayColor, radius = 10f, center = kaaba, style = Stroke(width = 3f))
+                drawCircle(color = rayColor, radius = 4f, center = kaaba)
+
+                // Fixed true-north tick above the Qibla ray.
+                drawLine(
+                    color = outlineColor,
+                    start = Offset(centre.x, centre.y - radius - 24f),
+                    end = Offset(centre.x, centre.y - radius - 6f),
+                    strokeWidth = 5f
+                )
                 drawLine(
                     color = gridColor,
                     start = Offset(centre.x, centre.y - radius - 22f),
@@ -893,60 +917,57 @@ private fun QiblaMapBaseLayer(
                 )
             }
 
-            Column(
+            // Bearing pill with a translucent Material surface, readable on light or dark tiles.
+            Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(bottom = 26.dp),
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
             ) {
-                Text(
-                    text = "Qibla ${qiblaBearing.roundToInt()}° · $distanceKm km to Makkah",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-                if (failed) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     Text(
-                        text = reason ?: "Street tiles are unavailable. Bearing shown offline.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = "Qibla ${qiblaBearing.roundToInt()}° · $distanceKm km to Makkah",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (aligned) SahihGreen else MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
-                    Button(onClick = onRetry) {
-                        Text("Retry map", fontSize = 12.sp)
+                    if (failed) {
+                        Text(
+                            text = "Street tiles unavailable — bearing shown offline.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        TextButton(onClick = onRetry) {
+                            Text("Retry map", fontSize = 12.sp)
+                        }
                     }
                 }
             }
+
+            // Required attribution for OpenStreetMap tile data.
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(6.dp),
+                shape = RoundedCornerShape(4.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+            ) {
+                Text(
+                    text = "© OpenStreetMap",
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                    fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
-}
-
-/** JS bridge exposed to the bundled map page as `window.QiblaBridge`. */
-@Keep
-internal class QiblaMapBridge(
-    private val onReadyCallback: () -> Unit,
-    private val onTileLoadedCallback: () -> Unit,
-    private val onErrorCallback: (String) -> Unit,
-    private val onDebugCallback: (String) -> Unit
-) {
-    @Keep
-    @JavascriptInterface
-    fun onMapReady() = onReadyCallback()
-
-    @Keep
-    @JavascriptInterface
-    fun onTileLoaded() = onTileLoadedCallback()
-
-    @Keep
-    @JavascriptInterface
-    fun onMapError(reason: String?) = onErrorCallback(reason?.take(100).orEmpty())
-
-    @Keep
-    @JavascriptInterface
-    fun onDebug(message: String?) = onDebugCallback(message?.take(200).orEmpty())
 }
 
 /* ---------------------------------------------------------------------------------------- */
