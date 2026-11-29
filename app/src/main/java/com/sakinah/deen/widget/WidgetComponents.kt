@@ -62,7 +62,7 @@ fun shapeOf(size: DpSize): WidgetShape = when {
 }
 
 /** Corner radius shared by every widget surface. */
-internal val WidgetCorner = 24.dp
+internal val WidgetCorner = 28.dp
 
 /**
  * The shared 24dp container used by every widget. The fill is a palette colour, except for
@@ -88,7 +88,7 @@ fun WidgetShell(
                 .fillMaxSize()
                 .then(surface)
                 .cornerRadius(WidgetCorner)
-                .padding(16.dp)
+                .padding(14.dp)
                 .clickable(onClickAction)
                 .then(modifier),
             content = content
@@ -107,8 +107,8 @@ fun WidgetShell(
                     .fillMaxSize()
                     .padding(1.dp)
                     .then(surface)
-                    .cornerRadius(23.dp)
-                    .padding(15.dp),
+                    .cornerRadius(27.dp)
+                    .padding(13.dp),
                 content = content
             )
         }
@@ -228,12 +228,12 @@ fun WidgetPill(
         modifier = modifier
             .background(background)
             .cornerRadius(999.dp)
-            .padding(horizontal = 9.dp, vertical = 3.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         maxLines = 1,
         style = TextStyle(
             color = content,
             fontSize = fontSize.sp,
-            fontWeight = if (solid || highlighted) FontWeight.Bold else FontWeight.Medium
+            fontWeight = if (solid || highlighted) FontWeight.Bold else FontWeight.SemiBold
         )
     )
 }
@@ -282,7 +282,7 @@ fun WidgetProgress(
         progress = progress.coerceIn(0f, 1f),
         modifier = modifier
             .fillMaxWidth()
-            .height(4.dp)
+            .height(5.dp)
             .cornerRadius(999.dp),
         color = palette.accent,
         backgroundColor = palette.track

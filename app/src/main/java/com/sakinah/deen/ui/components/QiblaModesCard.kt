@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,7 +74,10 @@ import androidx.core.content.edit
 import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.launch
 import com.sakinah.deen.data.prefs.SakinahPreferences
+import com.sakinah.deen.domain.astronomy.ResolvedLocation
+import com.sakinah.deen.domain.astronomy.UserLocationProvider
 import com.sakinah.deen.domain.qibla.CompassSensorState
 import com.sakinah.deen.domain.qibla.QIBLA_TILT_THRESHOLD_DEG
 import com.sakinah.deen.domain.qibla.QiblaAction
@@ -137,23 +141,28 @@ fun QiblaModesCard(
     // Open on the True-North compass: it works offline and needs no tile downloads.
     var mode by rememberSaveable { mutableStateOf(QiblaMode.COMPASS) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var refreshedLocation by remember { mutableStateOf<ResolvedLocation?>(null) }
+    var isRefreshingLocation by remember { mutableStateOf(false) }
+    var locationRefreshError by remember { mutableStateOf<String?>(null) }
 
     // Fall back to the saved Salah city so the Qibla view never hangs on (0, 0) while GPS is
     // slow or unavailable; the map/compass then use the last known usable coordinates.
-    val effectiveLatitude = remember(latitude, longitude, locationAvailable, context) {
-        if (locationAvailable && isValidCoordinates(latitude, longitude)) {
-            latitude
-        } else {
-            SakinahPreferences(context).locationCoordinates?.first ?: latitude
-        }
+    val baseLatitude = if (locationAvailable && isValidCoordinates(latitude, longitude)) {
+        latitude
+    } else {
+        SakinahPreferences(context).locationCoordinates?.first ?: latitude
     }
-    val effectiveLongitude = remember(latitude, longitude, locationAvailable, context) {
-        if (locationAvailable && isValidCoordinates(latitude, longitude)) {
-            longitude
-        } else {
-            SakinahPreferences(context).locationCoordinates?.second ?: longitude
-        }
+    val baseLongitude = if (locationAvailable && isValidCoordinates(latitude, longitude)) {
+        longitude
+    } else {
+        SakinahPreferences(context).locationCoordinates?.second ?: longitude
     }
+    val effectiveLatitude = refreshedLocation?.latitude ?: baseLatitude
+    val effectiveLongitude = refreshedLocation?.longitude ?: baseLongitude
+    val effectiveCityName = refreshedLocation?.let { loc ->
+        listOf(loc.cityName, loc.countryName).filter { it.isNotBlank() }.joinToString(", ")
+    }?.ifBlank { null } ?: cityName
 
     // Shadow the incoming coordinates with the resolved, usable ones for the rest of the card.
     val latitude = effectiveLatitude
@@ -267,7 +276,7 @@ fun QiblaModesCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Qibla Compass · $cityName",
+                    text = "Qibla Compass · $effectiveCityName",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -276,15 +285,66 @@ fun QiblaModesCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                val locationMeta = refreshedLocation?.let {
+                    if (it.isFromGps) "Precise GPS location" else "Saved location"
+                } ?: if (locationAvailable && isValidCoordinates(latitude, longitude)) "Using current location" else "Using saved/fallback location"
+                Text(
+                    text = locationMeta,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Spacer(Modifier.width(8.dp))
-            StatusBadge(
-                text = when (mode) {
-                    QiblaMode.MAP -> "Magnet-Free"
-                    QiblaMode.COMPASS -> "True North"
-                    QiblaMode.SUN -> "Solar"
-                },
-                accentColor = MaterialTheme.colorScheme.primary
+            Column(horizontalAlignment = Alignment.End) {
+                StatusBadge(
+                    text = when (mode) {
+                        QiblaMode.MAP -> "Magnet-Free"
+                        QiblaMode.COMPASS -> "True North"
+                        QiblaMode.SUN -> "Solar"
+                    },
+                    accentColor = MaterialTheme.colorScheme.primary
+                )
+                TextButton(
+                    onClick = {
+                        if (!isRefreshingLocation) {
+                            isRefreshingLocation = true
+                            locationRefreshError = null
+                            scope.launch {
+                                val result = runCatching {
+                                    UserLocationProvider(context).getFreshOrCachedLocation()
+                                }
+                                result.onSuccess { loc ->
+                                    if (isValidCoordinates(loc.latitude, loc.longitude)) {
+                                        refreshedLocation = loc
+                                        val label = listOf(loc.cityName, loc.countryName).filter { it.isNotBlank() }.joinToString(", ")
+                                        val prefs = SakinahPreferences(context)
+                                        prefs.saveLocation(loc.latitude, loc.longitude, label)
+                                        if (loc.isFromGps) prefs.locationSource = SakinahPreferences.LOCATION_SOURCE_GPS
+                                    } else {
+                                        locationRefreshError = "Could not get a precise location"
+                                    }
+                                }.onFailure {
+                                    locationRefreshError = "Could not refresh location"
+                                }
+                                isRefreshingLocation = false
+                            }
+                        }
+                    },
+                    enabled = !isRefreshingLocation
+                ) {
+                    if (isRefreshingLocation) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(if (isRefreshingLocation) "Refreshing" else "Refresh GPS", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        if (locationRefreshError != null) {
+            Text(
+                text = locationRefreshError ?: "",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
             )
         }
 
