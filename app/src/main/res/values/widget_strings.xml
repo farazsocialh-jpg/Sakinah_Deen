@@ -23,12 +23,12 @@
     <string translatable="false" name="widget_preview_dhikr_eyebrow">DHIKR RING</string>
     <string translatable="false" name="widget_preview_dhikr_value">24 / 33</string>
     <string translatable="false" name="widget_preview_dhikr_footer">SubhanAllah · tap +1</string>
-    <string translatable="false" name="widget_preview_verse_eyebrow">VERSE CARD · 2:152</string>
-    <string translatable="false" name="widget_preview_verse_value">Remember Me and I will remember you</string>
-    <string translatable="false" name="widget_preview_verse_footer">Surah Al-Baqarah</string>
-    <string translatable="false" name="widget_preview_hadith_eyebrow">HADITH CARD · RIAYAD AS-SALIHIN</string>
-    <string translatable="false" name="widget_preview_hadith_value">Remember Allah and He will remember you</string>
-    <string translatable="false" name="widget_preview_hadith_footer">Bukhari · Next hadith</string>
+    <string translatable="false" name="widget_preview_verse_eyebrow">QURAN · VERSE BY VERSE</string>
+    <string translatable="false" name="widget_preview_verse_value">1:1 · Bismillah</string>
+    <string translatable="false" name="widget_preview_verse_footer">Al-Fatihah · one ayah per unlock</string>
+    <string translatable="false" name="widget_preview_hadith_eyebrow">HADITH · COLLECTION</string>
+    <string translatable="false" name="widget_preview_hadith_value">Sahih Bukhari · 1</string>
+    <string translatable="false" name="widget_preview_hadith_footer">Book of Revelation · Arabic matn above text</string>
     <string translatable="false" name="widget_preview_hijri_eyebrow">HIJRI CARD</string>
     <string translatable="false" name="widget_preview_hijri_value">18 Jumada al-Ula 1448</string>
     <string translatable="false" name="widget_preview_hijri_footer">Wed, 19 Nov · next event</string>
@@ -38,4 +38,27 @@
     <string translatable="false" name="widget_preview_scholar_eyebrow">SCHOLAR CARD</string>
     <string translatable="false" name="widget_preview_scholar_value">Ask ImanCore Scholar</string>
     <string translatable="false" name="widget_preview_scholar_footer">Qur’an, Hadith &amp; fiqh grounded</string>
+    <string translatable="false" name="widget_preview_verse_arabic">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</string>
+    <string translatable="false" name="widget_preview_verse_caption">Surah 1 · Ayah 1</string>
+    <string translatable="false" name="widget_preview_verse_action">Next ayah</string>
+    <string translatable="false" name="widget_preview_hadith_arabic">الْأَعْمَالُ بِالنِّيَّاتِ</string>
+    <string translatable="false" name="widget_preview_hadith_caption">Sahih Bukhari · Hadith 1</string>
+    <string translatable="false" name="widget_preview_hadith_action">Next hadith</string>
+    <string translatable="false" name="widget_preview_prayer_caption">3 / 5 prayed today</string>
+    <string translatable="false" name="widget_preview_prayer_action">Mark prayed</string>
+    <string translatable="false" name="widget_preview_dhikr_caption">SubhanAllah</string>
+    <string translatable="false" name="widget_preview_dhikr_action">+1 Count</string>
+    <string translatable="false" name="widget_preview_hijri_caption">Wed, 19 Nov</string>
+    <string translatable="false" name="widget_preview_hijri_action">Open Salah</string>
+    <string translatable="false" name="widget_preview_qibla_caption">Saved location · London</string>
+    <string translatable="false" name="widget_preview_qibla_action">Open Compass</string>
+    <string translatable="false" name="widget_preview_scholar_caption">Qur’an, Hadith &amp; fiqh grounded</string>
+    <string translatable="false" name="widget_preview_scholar_action">Ask Scholar</string>
+    <string translatable="false" name="widget_preview_prayer_pulse_badge">TODAY</string>
+    <string translatable="false" name="widget_preview_dhikr_ring_badge">33</string>
+    <string translatable="false" name="widget_preview_verse_card_badge">1:1</string>
+    <string translatable="false" name="widget_preview_hadith_card_badge">BUKHARI 1</string>
+    <string translatable="false" name="widget_preview_hijri_card_badge">1448 AH</string>
+    <string translatable="false" name="widget_preview_qibla_card_badge">QIBLA</string>
+    <string translatable="false" name="widget_preview_scholar_card_badge">AI</string>
 </resources>

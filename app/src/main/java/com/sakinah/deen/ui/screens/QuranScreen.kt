@@ -279,7 +279,8 @@ fun QuranScreen(
 
     LaunchedEffect(initialSurahNumber, initialAyahNumber, deepLinkNonce) {
         if (deepLinkNonce > 0 || initialSurahNumber != 1 || initialAyahNumber != 1) {
-            // A deep link always resolves to a visible verse row.
+            // STUDY is the verse-by-verse layout (MUSHAF is the flowing page). An exact
+            // ayah deep link must resolve to a visible verse row, so keep STUDY here.
             if (state.readingMode != QuranReadingMode.STUDY) {
                 vm.onIntent(QuranUiIntent.SetReadingMode(QuranReadingMode.STUDY))
             }

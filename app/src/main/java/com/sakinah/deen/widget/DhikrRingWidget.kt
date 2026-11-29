@@ -33,7 +33,7 @@ class DhikrRingWidget : GlanceAppWidget() {
         val target = WidgetPrefsStore.TASBIH_MAX
         provideContent {
             val shape = shapeOf(LocalSize.current)
-            val open = openAppAction(LocalContext.current, "tools")
+            val open = openAppAction(LocalContext.current, "guide")
             WidgetShell(palette, open) {
                 when (shape) {
                     WidgetShape.COMPACT -> {

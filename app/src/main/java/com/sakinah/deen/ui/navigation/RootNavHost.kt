@@ -298,7 +298,12 @@ fun RootNavHost(
             "quran" -> SakinahScreen.Quran
             "ai_scholar", "scholar" -> SakinahScreen.AiScholar
             "hadith" -> SakinahScreen.Hadith
-            "salah", "prayer" -> SakinahScreen.DailySalah
+            "salah", "prayer", "hijri" -> SakinahScreen.DailySalah
+            // Qibla is a dedicated screen (its title is still nav_travel); it is not a
+            // DailySalah tab, so a plain "travel" tap must keep opening the old Travel tab.
+            "qibla" -> SakinahScreen.Qibla
+            // The only in-app Tasbih counter lives in the Visual Salah Guide.
+            "guide", "tasbih" -> SakinahScreen.VisualGuide
             "tools" -> SakinahScreen.ToolsHub
             "wealth" -> SakinahScreen.Wealth
             else -> null

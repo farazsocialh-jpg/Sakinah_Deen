@@ -55,8 +55,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // An overlay must not be able to aim a tap at a destructive or financial control.
         enableTapjackingProtection()
-        pendingNavigation.value = navigationTarget(intent)
-        pendingWidgetNavigation.value = widgetNavigation(intent)
+        applyIntent(intent)
         setContent {
             val appearancePrefs = rememberInject<AppearancePreferences>()
             val appearanceConfig by appearancePrefs.effectiveConfig.collectAsStateWithLifecycle()
@@ -115,8 +114,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingNavigation.value = navigationTarget(intent)
-        pendingWidgetNavigation.value = widgetNavigation(intent)
+        applyIntent(intent)
         // Only an explicit stop-Adhan action/extra may interrupt playback.
         val stopRequested = intent.action == AdhanPlaybackService.ACTION_STOP_ADHAN ||
             intent.getBooleanExtra("stop_adhan", false)
@@ -135,17 +133,36 @@ class MainActivity : ComponentActivity() {
         return requested.takeIf { it in ALLOWED_NOTIFICATION_ROUTES }
     }
 
-    /** Reads the exact ayah/hadith extras written by the Glance deep-link actions. */
+    /**
+     * A widget deep link is only present when it actually carries an exact target. Plain
+     * notification routes ("route"="quran") deliberately stay on the legacy single-route
+     * path, so the two navigation effects can never both fire for one tap.
+     */
     private fun widgetNavigation(intent: Intent?): WidgetNavigation? {
         val route = intent?.getStringExtra("route")?.takeIf { it in ALLOWED_NOTIFICATION_ROUTES }
             ?: return null
-        return WidgetNavigation(
-            route = route,
-            surahNumber = runCatching { intent.getIntExtra("surah_number", 0) }.getOrDefault(0),
-            ayahNumber = runCatching { intent.getIntExtra("ayah_number", 0) }.getOrDefault(0),
-            hadithBookKey = intent.getStringExtra("hadith_book_key"),
-            hadithNumber = runCatching { intent.getIntExtra("hadith_number", 0) }.getOrDefault(0)
-        )
+        val surah = runCatching { intent.getIntExtra("surah_number", 0) }.getOrDefault(0)
+        val ayah = runCatching { intent.getIntExtra("ayah_number", 0) }.getOrDefault(0)
+        val book = intent.getStringExtra("hadith_book_key")
+        val hadith = runCatching { intent.getIntExtra("hadith_number", 0) }.getOrDefault(0)
+        val hasAyah = surah > 0 && ayah > 0
+        val hasHadith = !book.isNullOrBlank() && hadith > 0
+        if (!hasAyah && !hasHadith) return null
+        return WidgetNavigation(route, surah, ayah, book, hadith)
+    }
+
+    /** Exactly one navigation state is populated for any incoming Intent. */
+    private fun applyIntent(intent: Intent?) {
+        val deepLink = widgetNavigation(intent)
+        pendingWidgetNavigation.value = deepLink
+        pendingNavigation.value = if (deepLink == null) navigationTarget(intent) else null
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // ACTION_USER_PRESENT can only be observed by a dynamic receiver. If Android killed
+        // the process, the first user interaction with the app re-arms it without a service.
+        (application as? SakinahApp)?.ensureUserPresentReceiver()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
@@ -184,6 +201,10 @@ class MainActivity : ComponentActivity() {
             "hadith",
             "salah",
             "prayer",
+            "qibla",
+            "guide",
+            "tasbih",
+            "hijri",
             "travel",
             "tools",
             "wealth",

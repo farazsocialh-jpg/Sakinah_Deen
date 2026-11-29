@@ -647,6 +647,8 @@ suspend fun loadDailyAyah(
     if (dao != null) {
         val total = runCatching { dao.countAllAyahs() }.getOrDefault(0)
         if (total > 0) {
+            // getAyahByOffset is ordered surahNumber ASC, ayahNumber ASC, so offset 0 is
+            // always Surah 1 Ayah 1 and the modulo wraps cleanly after Surah 114 Ayah 6.
             val offset = Math.floorMod(index, total)
             val row = runCatching { dao.getAyahByOffset(offset) }.getOrNull()
             if (row != null) {
@@ -656,32 +658,33 @@ suspend fun loadDailyAyah(
                     dao.getTranslationText(row.surahNumber, row.ayahNumber, translationId)
                 }.getOrNull()?.takeIf { it.isNotBlank() }
                 val bundled = row.translation?.takeIf { it.isNotBlank() }
-                val text = selected ?: bundled
-                if (text != null) {
-                    return DailyAyah(
-                        reference = "${row.surahNumber}:${row.ayahNumber}",
-                        surahName = surahName,
-                        translation = text,
-                        arabic = row.textUthmani,
-                        surahNumber = row.surahNumber,
-                        ayahNumber = row.ayahNumber,
-                        translationLanguage = if (selected != null) languageName else "English"
-                    )
-                }
+                return DailyAyah(
+                    reference = "${row.surahNumber}:${row.ayahNumber}",
+                    surahName = surahName,
+                    translation = selected ?: bundled ?: "Open this ayah in the Quran to read it.",
+                    arabic = row.textUthmani,
+                    surahNumber = row.surahNumber,
+                    ayahNumber = row.ayahNumber,
+                    translationLanguage = if (selected != null) languageName else "English"
+                )
             }
         }
     }
-    // Fallback when Quran DB is unavailable: start from Bismillah then curated rotation.
-    if (index <= 0) {
-        return DailyAyah(
-            reference = "1:1",
-            surahName = "Al-Fatihah",
-            translation = "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
-            arabic = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-        )
-    }
-    return curatedAyahFor(index - 1)
+    // The seeder runs asynchronously on a cold start. Until the DB has rows, ALWAYS show
+    // Surah 1:1 — never jump through unrelated curated verses on each unlock.
+    return unseededAyah(languageName)
 }
+
+/** Deterministic cold-start value: the first ayah, regardless of the saved index. */
+internal fun unseededAyah(languageName: String = "English"): DailyAyah = DailyAyah(
+    reference = "1:1",
+    surahName = "Al-Fatihah",
+    translation = "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
+    arabic = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+    surahNumber = 1,
+    ayahNumber = 1,
+    translationLanguage = languageName
+)
 
 // ---------------------------------------------------------------------------
 // Hadith card

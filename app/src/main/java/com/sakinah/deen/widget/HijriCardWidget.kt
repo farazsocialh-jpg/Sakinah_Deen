@@ -29,7 +29,7 @@ class HijriCardWidget : GlanceAppWidget() {
         val event = nextIslamicEvent(today)
         provideContent {
             val shape = shapeOf(LocalSize.current)
-            val open = openAppAction(LocalContext.current)
+            val open = openAppAction(LocalContext.current, "salah")
             WidgetShell(palette, open) {
                 when (shape) {
                     WidgetShape.COMPACT -> {

@@ -6,15 +6,18 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.sakinah.deen.widget.updateAllWidgets
+import androidx.glance.appwidget.updateAll
+import com.sakinah.deen.widget.HijriCardWidget
+import com.sakinah.deen.widget.PrayerPulseWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /**
- * Keeps Glance countdowns, the active prayer and the date-dependent cards accurate even
- * when the app process is not running. WorkManager's 15-minute floor matches the granularity
- * the widget needs ("3hr 3m" must never be minutes stale).
+ * Keeps Glance countdowns and the date card accurate even when the app process is not
+ * running. WorkManager's 15-minute floor matches the granularity the countdown needs.
+ * Deliberately does NOT touch Verse Card or Hadith Card: their indexes must only move on a
+ * screen unlock or an explicit "Next" tap, never on a timer.
  */
 class WidgetRefreshWorker(
     appContext: Context,
@@ -22,7 +25,8 @@ class WidgetRefreshWorker(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        runCatching { updateAllWidgets(applicationContext) }
+        runCatching { PrayerPulseWidget().updateAll(applicationContext) }
+        runCatching { HijriCardWidget().updateAll(applicationContext) }
         Result.success()
     }
 

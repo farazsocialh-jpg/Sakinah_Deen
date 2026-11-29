@@ -21,6 +21,16 @@ class WidgetContentPresentationTest {
     }
 
     @Test
+    fun unseededQuranAlwaysStartsAtSurahOneAyahOne() {
+        val first = unseededAyah()
+        assertEquals(1, first.surahNumber)
+        assertEquals(1, first.ayahNumber)
+        assertEquals("1:1", first.reference)
+        assertEquals("Al-Fatihah", first.surahName)
+        assertTrue(first.arabic.isNotBlank())
+    }
+
+    @Test
     fun fontScaleRespectsTheSavedPreference() {
         val appearance = WidgetAppearance(
             palette = resolveWidgetPalette(WidgetStyle.FROSTED_GLASS, false, PrayerWindow.DHUHR),

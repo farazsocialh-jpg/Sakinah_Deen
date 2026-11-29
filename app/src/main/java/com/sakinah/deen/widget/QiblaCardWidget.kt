@@ -27,7 +27,7 @@ class QiblaCardWidget : GlanceAppWidget() {
         val summary = coords?.let { qiblaSummary(it.first, it.second, prefs.locationLabel.ifBlank { "Saved location" }) }
         provideContent {
             val shape = shapeOf(LocalSize.current)
-            val open = openAppAction(LocalContext.current, "travel")
+            val open = openAppAction(LocalContext.current, "qibla")
             WidgetShell(palette, open) {
                 when (shape) {
                     WidgetShape.COMPACT -> {
