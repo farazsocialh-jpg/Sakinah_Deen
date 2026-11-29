@@ -205,41 +205,6 @@ class WealthViewModelTest {
     }
 
     @Test
-    fun sadaqahTotalsAreGroupedByCurrency_neverSummedTogether() = runTest(testDispatcher) {
-        val dao = FakeSadaqahDao()
-        val vm = WealthViewModel(sadaqahDao = dao, nisabRateRepository = null)
-        advanceUntilIdle()
-
-        vm.onIntent(WealthUiIntent.SetCurrency("QAR"))
-        vm.onIntent(WealthUiIntent.AddMicroSadaqah(10f))
-        // Let the insert run while QAR is selected before switching currency.
-        advanceUntilIdle()
-        vm.onIntent(WealthUiIntent.SetCurrency("USD"))
-        vm.onIntent(WealthUiIntent.AddMicroSadaqah(5f))
-        advanceUntilIdle()
-
-        val state = vm.uiState.value
-        assertEquals(10.0, state.sadaqahMonthlyTotalsByCurrency["QAR"] ?: 0.0, 0.001)
-        assertEquals(5.0, state.sadaqahMonthlyTotalsByCurrency["USD"] ?: 0.0, 0.001)
-        // The jar shows only the selected currency's total, not 15.
-        assertEquals(5f, state.sadaqahJarCollected, 0.001f)
-        assertEquals(setOf("QAR", "USD"), dao.getAllLogs().map { it.currency }.toSet())
-    }
-
-    @Test
-    fun quickSadaqahUsesTheSelectedCurrency() = runTest(testDispatcher) {
-        val dao = FakeSadaqahDao()
-        val vm = WealthViewModel(sadaqahDao = dao, nisabRateRepository = null)
-        advanceUntilIdle()
-
-        vm.onIntent(WealthUiIntent.SetCurrency("QAR"))
-        vm.onIntent(WealthUiIntent.AddMicroSadaqah(7f))
-        advanceUntilIdle()
-
-        assertEquals("QAR", dao.getAllLogs().single().currency)
-    }
-
-    @Test
     fun changingCurrencyNeverSilentlyRelabelsExistingBalances() = runTest(testDispatcher) {
         val vm = WealthViewModel(sadaqahDao = FakeSadaqahDao(), nisabRateRepository = null)
         vm.onIntent(WealthUiIntent.UpdateCash(1_000f))

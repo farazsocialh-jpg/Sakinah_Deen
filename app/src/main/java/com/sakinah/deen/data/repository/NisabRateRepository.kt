@@ -158,14 +158,22 @@ class NisabRateRepositoryImpl(
                 ?: return@runCatching null
             nisabAlZakatRates(root)
                 ?: run {
-                    val gold = numberOf(root, GOLD_KEYS)?.toFloat()
-                    val silver = numberOf(root, SILVER_KEYS)?.toFloat()
-                    if (gold == null && silver == null) return@runCatching null
+                    // The configured endpoint (e.g. https://ai.insightsltd.com/nisab) may wrap
+                    // the quotes in a "data"/"rates" object. Search those too.
+                    val objects = listOf(root) + listOf("data", "rates", "prices", "result")
+                        .mapNotNull { root[it] as? JsonObject }
+                    val gold = objects.firstNotNullOfOrNull { numberOf(it, GOLD_KEYS) }?.toFloat()
+                    val silver = objects.firstNotNullOfOrNull { numberOf(it, SILVER_KEYS) }?.toFloat()
+                    // A partial quote must not silently inherit yesterday's price: fall through
+                    // to the gold-api backup instead of mixing cached and live numbers.
+                    if (gold == null || silver == null) return@runCatching null
                     NisabRates(
-                        goldPricePerGram = gold ?: _rates.value.goldPricePerGram,
-                        silverPricePerGram = silver ?: _rates.value.silverPricePerGram,
-                        lastUpdatedEpochMillis = timestampOf(root) ?: System.currentTimeMillis(),
-                        currencyCode = stringOf(root, CURRENCY_KEYS)?.uppercase(Locale.ROOT) ?: "USD",
+                        goldPricePerGram = gold,
+                        silverPricePerGram = silver,
+                        lastUpdatedEpochMillis = objects.firstNotNullOfOrNull { timestampOf(it) }
+                            ?: System.currentTimeMillis(),
+                        currencyCode = objects.firstNotNullOfOrNull { stringOf(it, CURRENCY_KEYS) }
+                            ?.uppercase(Locale.ROOT) ?: "USD",
                         sourceLabel = "Live API"
                     )
                 }

@@ -344,6 +344,10 @@ suspend fun widgetPaletteFor(
 
 object WidgetRouteKey {
     val ROUTE = ActionParameters.Key<String>("route")
+    val SURAH = ActionParameters.Key<Int>("surah_number")
+    val AYAH = ActionParameters.Key<Int>("ayah_number")
+    val HADITH_BOOK = ActionParameters.Key<String>("hadith_book_key")
+    val HADITH_NUMBER = ActionParameters.Key<Int>("hadith_number")
 }
 
 /**
@@ -358,6 +362,28 @@ fun openAppAction(context: Context, route: String? = null): Action {
     }
     return actionStartActivity(ComponentName(context, MainActivity::class.java), parameters)
 }
+
+/** Opens the Quran reader at one exact ayah on both cold start and onNewIntent. */
+fun openQuranAyahAction(context: Context, surahNumber: Int, ayahNumber: Int): Action =
+    actionStartActivity(
+        ComponentName(context, MainActivity::class.java),
+        actionParametersOf(
+            WidgetRouteKey.ROUTE to "quran",
+            WidgetRouteKey.SURAH to surahNumber,
+            WidgetRouteKey.AYAH to ayahNumber
+        )
+    )
+
+/** Opens the Hadith screen at one exact hadith on both cold start and onNewIntent. */
+fun openHadithAction(context: Context, bookKey: String, hadithNumber: Int): Action =
+    actionStartActivity(
+        ComponentName(context, MainActivity::class.java),
+        actionParametersOf(
+            WidgetRouteKey.ROUTE to "hadith",
+            WidgetRouteKey.HADITH_BOOK to bookKey,
+            WidgetRouteKey.HADITH_NUMBER to hadithNumber
+        )
+    )
 
 /**
  * The six shipped widgets. Keeping the entries as plain data lets the catalog be asserted
@@ -375,6 +401,7 @@ object WidgetCatalog {
         WidgetCatalogEntry("Prayer Pulse", "PrayerPulseWidgetReceiver", PrayerPulseWidget()),
         WidgetCatalogEntry("Dhikr Ring", "DhikrRingWidgetReceiver", DhikrRingWidget()),
         WidgetCatalogEntry("Verse Card", "VerseCardWidgetReceiver", VerseCardWidget()),
+        WidgetCatalogEntry("Hadith Card", "HadithCardWidgetReceiver", HadithCardWidget()),
         WidgetCatalogEntry("Hijri Card", "HijriCardWidgetReceiver", HijriCardWidget()),
         WidgetCatalogEntry("Qibla Card", "QiblaCardWidgetReceiver", QiblaCardWidget()),
         WidgetCatalogEntry("Scholar Card", "ScholarCardWidgetReceiver", ScholarCardWidget())

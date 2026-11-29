@@ -373,8 +373,17 @@ fun PersonalizedOnboardingScreen(
     BackHandler(enabled = step > 0) { step-- }
 
     fun updateConfig(updated: UserAppearanceConfig) {
+        val appearanceChanged =
+            updated.themeMode != config.themeMode ||
+                updated.palette != config.palette ||
+                updated.fontScale != config.fontScale ||
+                updated.arabicFontSize != config.arabicFontSize ||
+                updated.translationFontSize != config.translationFontSize
         config = updated
         onConfigPreviewChange(updated)
+        if (appearanceChanged) {
+            scope.launch { com.sakinah.deen.widget.updateAllWidgets(context) }
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -508,6 +517,8 @@ fun PersonalizedOnboardingScreen(
         appPrefs?.selectedTafseerLanguage = normalizeTafsirLanguage(iso)
         val tafsirId = defaultTafsirIdForLanguage(normalizeTafsirLanguage(iso))
         if (tafsirId != null && selectedTafsirId <= 0) appPrefs?.selectedTafsirId = tafsirId
+        // Widgets read the same preferences, so repaint them immediately.
+        scope.launch { com.sakinah.deen.widget.updateAllWidgets(context) }
     }
 
     fun selectTafsirBook(pkg: TafseerPackage) {

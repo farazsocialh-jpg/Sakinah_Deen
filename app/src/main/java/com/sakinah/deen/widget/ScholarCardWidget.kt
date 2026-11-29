@@ -20,7 +20,8 @@ class ScholarCardWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val times = loadWidgetTimes(context)
-        val palette = widgetPaletteFor(context, appWidgetId, currentPrayerWindow(times.times, LocalTime.now(times.zone)))
+        val appearance = widgetAppearanceFor(context, appWidgetId, currentPrayerWindow(times.times, LocalTime.now(times.zone)))
+        val palette = appearance.palette
         provideContent {
             val shape = shapeOf(LocalSize.current)
             val open = openAppAction(LocalContext.current, "ai_scholar")
@@ -28,25 +29,25 @@ class ScholarCardWidget : GlanceAppWidget() {
                 when (shape) {
                     WidgetShape.COMPACT -> {
                         WidgetRow {
-                            WidgetAccentValue("✦", palette, fontSize = 18)
+                            WidgetAccentValue("✦", palette, fontSize = appearance.font(18))
                             WidgetInlineGap(8)
-                            WidgetTitle("Ask Scholar", palette, fontSize = 16)
+                            WidgetTitle("Ask Scholar", palette, fontSize = appearance.font(16))
                         }
                     }
                     WidgetShape.WIDE -> {
-                        WidgetCaption("SCHOLAR CARD", palette, fontSize = 11)
+                        WidgetCaption("SCHOLAR CARD", palette, fontSize = appearance.font(11))
                         WidgetGap(4)
                         WidgetOutlinedPill("✦  Ask ImanCore Scholar...", palette, modifier = GlanceModifier.fillMaxWidth())
                     }
                     WidgetShape.SQUARE, WidgetShape.EXPANDED -> {
                         Column(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            WidgetCaption("SCHOLAR CARD", palette, fontSize = 11)
+                            WidgetCaption("SCHOLAR CARD", palette, fontSize = appearance.font(11))
                             WidgetVerticalSpacer()
-                            WidgetAccentValue("✦", palette, fontSize = 30)
+                            WidgetAccentValue("✦", palette, fontSize = appearance.font(30))
                             WidgetGap(6)
-                            WidgetTitle("Ask ImanCore Scholar", palette, fontSize = 16)
+                            WidgetTitle("Ask ImanCore Scholar", palette, fontSize = appearance.font(16))
                             WidgetGap(4)
-                            WidgetCaption("Qur'an, Hadith & fiqh grounded answers", palette, fontSize = 12)
+                            WidgetCaption("Qur'an, Hadith & fiqh grounded answers", palette, fontSize = appearance.font(12))
                             WidgetVerticalSpacer()
                             WidgetOutlinedPill("Ask a question...", palette, modifier = GlanceModifier.fillMaxWidth())
                         }

@@ -29,7 +29,9 @@ data class ResolvedLocation(
     /** When this fix was obtained/saved; 0 for a legacy record without a timestamp. */
     val timestampMillis: Long = 0L,
     /** "gps" or "manual" — how the coordinates were produced. */
-    val source: String = "gps"
+    val source: String = "gps",
+    /** Horizontal accuracy of the fix in metres, when the provider reported one. */
+    val accuracyMeters: Float? = null
 ) {
     /** Age in millis, or null when no timestamp was recorded. */
     fun ageMillis(nowMillis: Long = System.currentTimeMillis()): Long? =
@@ -107,9 +109,9 @@ class UserLocationProvider(private val context: Context) {
             return getCachedLocation() ?: DEFAULT_MAKKAH
         }
 
-        val freshCoords: Pair<Double, Double>? = requestFreshCoordinates()
+        val freshCoords: Triple<Double, Double, Float?>? = requestFreshCoordinates()
         return if (freshCoords != null) {
-            val (lat, lon) = freshCoords
+            val (lat, lon, accuracy) = freshCoords
             val area = resolveArea(lat, lon)
             val resolved = ResolvedLocation(
                 latitude = lat,
@@ -119,7 +121,8 @@ class UserLocationProvider(private val context: Context) {
                 isFromGps = true,
                 countryCode = area.countryCode,
                 timestampMillis = System.currentTimeMillis(),
-                source = "gps"
+                source = "gps",
+                accuracyMeters = accuracy
             )
             saveCachedLocation(resolved)
             resolved
@@ -129,7 +132,7 @@ class UserLocationProvider(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    private suspend fun requestFreshCoordinates(): Pair<Double, Double>? =
+    private suspend fun requestFreshCoordinates(): Triple<Double, Double, Float?>? =
         suspendCancellableCoroutine { cont ->
             val tokenSource = CancellationTokenSource()
             cont.invokeOnCancellation { tokenSource.cancel() }
@@ -138,12 +141,12 @@ class UserLocationProvider(private val context: Context) {
                     if (!cont.isActive) return@addOnSuccessListener
                     val age = if (loc != null) System.currentTimeMillis() - loc.time else Long.MAX_VALUE
                     if (loc != null && age in 0..LAST_LOCATION_MAX_AGE_MS) {
-                        cont.resume(Pair(loc.latitude, loc.longitude))
+                        cont.resume(Triple(loc.latitude, loc.longitude, loc.accuracy))
                     } else {
                         fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
                             .addOnSuccessListener { fresh ->
                                 if (cont.isActive) {
-                                    cont.resume(fresh?.let { Pair(it.latitude, it.longitude) })
+                                    cont.resume(fresh?.let { Triple(it.latitude, it.longitude, it.accuracy) })
                                 }
                             }
                             .addOnFailureListener { if (cont.isActive) cont.resume(null) }

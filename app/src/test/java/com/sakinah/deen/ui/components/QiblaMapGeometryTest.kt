@@ -25,6 +25,17 @@ class QiblaMapGeometryTest {
     }
 
     @Test
+    fun zoomLevelRecomputesTileIndicesAndUrls() {
+        val z15 = osmTileAnchor(25.2048, 55.2708, 15)
+        val z19 = osmTileAnchor(25.2048, 55.2708, 19)
+        assertTrue(z19.centerTileX > z15.centerTileX)
+        assertTrue(z19.centerTileY > z15.centerTileY)
+        val specs = osmTileSpecs(z19, zoom = 19)
+        assertEquals(9, specs.size)
+        assertTrue(specs.all { it.zoom == 19 && it.url.startsWith("https://tile.openstreetmap.org/19/") })
+    }
+
+    @Test
     fun tileUrlUsesAsciiDigits() {
         assertEquals(
             "https://tile.openstreetmap.org/17/123/456.png",

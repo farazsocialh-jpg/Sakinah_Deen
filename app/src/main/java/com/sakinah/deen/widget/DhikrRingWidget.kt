@@ -28,7 +28,8 @@ class DhikrRingWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val count = WidgetPrefsStore.tasbihCount(context)
-        val palette = widgetPaletteFor(context, appWidgetId, PrayerWindow.ISHA)
+        val appearance = widgetAppearanceFor(context, appWidgetId, PrayerWindow.ISHA)
+        val palette = appearance.palette
         val target = WidgetPrefsStore.TASBIH_MAX
         provideContent {
             val shape = shapeOf(LocalSize.current)
@@ -38,8 +39,8 @@ class DhikrRingWidget : GlanceAppWidget() {
                     WidgetShape.COMPACT -> {
                         WidgetRow {
                             Column {
-                                WidgetCaption("DHIKR", palette, fontSize = 11)
-                                WidgetTitle("$count / $target", palette, fontSize = 18)
+                                WidgetCaption("DHIKR", palette, fontSize = appearance.font(11))
+                                WidgetTitle("$count / $target", palette, fontSize = appearance.font(18))
                             }
                             WidgetSpacer()
                             WidgetPill("+1", palette, solid = true, modifier = GlanceModifier.clickable(actionRunCallback<DhikrRingIncrementAction>()))
@@ -48,8 +49,8 @@ class DhikrRingWidget : GlanceAppWidget() {
                     WidgetShape.WIDE -> {
                         WidgetRow {
                             Column {
-                                WidgetCaption("DHIKR RING", palette, fontSize = 11)
-                                WidgetTitle("SubhanAllah · $count/$target", palette, fontSize = 16)
+                                WidgetCaption("DHIKR RING", palette, fontSize = appearance.font(11))
+                                WidgetTitle("SubhanAllah · $count/$target", palette, fontSize = appearance.font(16))
                             }
                             WidgetSpacer()
                             WidgetPill("↺", palette, modifier = GlanceModifier.clickable(actionRunCallback<DhikrRingResetAction>()))
@@ -61,11 +62,11 @@ class DhikrRingWidget : GlanceAppWidget() {
                     }
                     WidgetShape.SQUARE, WidgetShape.EXPANDED -> {
                         Column(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            WidgetCaption("DHIKR RING", palette, fontSize = 11)
-                            WidgetTitle("SubhanAllah", palette, fontSize = 14)
+                            WidgetCaption("DHIKR RING", palette, fontSize = appearance.font(11))
+                            WidgetTitle("SubhanAllah", palette, fontSize = appearance.font(14))
                             WidgetVerticalSpacer()
-                            Text("$count", style = TextStyle(color = palette.accent, fontSize = (if (shape == WidgetShape.EXPANDED) 40 else 34).sp, fontWeight = FontWeight.Bold))
-                            WidgetCaption("of $target", palette, fontSize = 12)
+                            Text("$count", style = TextStyle(color = palette.accent, fontSize = appearance.font((if (shape == WidgetShape.EXPANDED) 40 else 34)).sp, fontWeight = FontWeight.Bold))
+                            WidgetCaption("of $target", palette, fontSize = appearance.font(12))
                             WidgetGap(8)
                             WidgetProgress(count.toFloat() / target, palette)
                             WidgetVerticalSpacer()

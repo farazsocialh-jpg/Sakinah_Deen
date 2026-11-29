@@ -27,10 +27,20 @@ import com.sakinah.deen.ui.theme.SakinahTheme
 import com.sakinah.deen.util.enableTapjackingProtection
 import com.sakinah.deen.ui.theme.ThemeMode
 
+/** An Intent-level navigation request that can also carry an exact ayah/hadith target. */
+data class WidgetNavigation(
+    val route: String,
+    val surahNumber: Int = 0,
+    val ayahNumber: Int = 0,
+    val hadithBookKey: String? = null,
+    val hadithNumber: Int = 0
+)
+
 class MainActivity : ComponentActivity() {
 
     /** Screen requested by a notification tap (e.g. the car handshake's Travel prompt). */
     private val pendingNavigation = mutableStateOf<String?>(null)
+    private val pendingWidgetNavigation = mutableStateOf<WidgetNavigation?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -46,11 +56,18 @@ class MainActivity : ComponentActivity() {
         // An overlay must not be able to aim a tap at a destructive or financial control.
         enableTapjackingProtection()
         pendingNavigation.value = navigationTarget(intent)
+        pendingWidgetNavigation.value = widgetNavigation(intent)
         setContent {
             val appearancePrefs = rememberInject<AppearancePreferences>()
             val appearanceConfig by appearancePrefs.effectiveConfig.collectAsStateWithLifecycle()
             // A theme change must repaint every placed widget, not just the app.
-            LaunchedEffect(appearanceConfig.themeMode, appearanceConfig.palette) {
+            LaunchedEffect(
+                appearanceConfig.themeMode,
+                appearanceConfig.palette,
+                appearanceConfig.fontScale,
+                appearanceConfig.arabicFontSize,
+                appearanceConfig.translationFontSize
+            ) {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     com.sakinah.deen.widget.updateAllWidgets(applicationContext)
                 }
@@ -86,7 +103,9 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     RootNavHost(
                         navigateToExtra = pendingNavigation.value,
-                        onNavigateToExtraHandled = { pendingNavigation.value = null }
+                        widgetNavigation = pendingWidgetNavigation.value,
+                        onNavigateToExtraHandled = { pendingNavigation.value = null },
+                        onWidgetNavigationHandled = { pendingWidgetNavigation.value = null }
                     )
                 }
             }
@@ -97,6 +116,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingNavigation.value = navigationTarget(intent)
+        pendingWidgetNavigation.value = widgetNavigation(intent)
         // Only an explicit stop-Adhan action/extra may interrupt playback.
         val stopRequested = intent.action == AdhanPlaybackService.ACTION_STOP_ADHAN ||
             intent.getBooleanExtra("stop_adhan", false)
@@ -113,6 +133,19 @@ class MainActivity : ComponentActivity() {
             ?: intent?.getStringExtra(CarBluetoothReceiver.EXTRA_NAVIGATE_TO)
             ?: return null
         return requested.takeIf { it in ALLOWED_NOTIFICATION_ROUTES }
+    }
+
+    /** Reads the exact ayah/hadith extras written by the Glance deep-link actions. */
+    private fun widgetNavigation(intent: Intent?): WidgetNavigation? {
+        val route = intent?.getStringExtra("route")?.takeIf { it in ALLOWED_NOTIFICATION_ROUTES }
+            ?: return null
+        return WidgetNavigation(
+            route = route,
+            surahNumber = runCatching { intent.getIntExtra("surah_number", 0) }.getOrDefault(0),
+            ayahNumber = runCatching { intent.getIntExtra("ayah_number", 0) }.getOrDefault(0),
+            hadithBookKey = intent.getStringExtra("hadith_book_key"),
+            hadithNumber = runCatching { intent.getIntExtra("hadith_number", 0) }.getOrDefault(0)
+        )
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {

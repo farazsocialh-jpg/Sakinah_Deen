@@ -36,15 +36,8 @@ class SalahWidgetPrayerHighlightTest {
         val friday = LocalDate.of(2026, 11, 20)
         assertTrue(friday.dayOfWeek == DayOfWeek.FRIDAY)
         val widgetTimes = WidgetTimes(zone, friday, times)
-        val state = SalahBoardState(
-            times = widgetTimes,
-            now = LocalTime.of(13, 0),
-            next = widgetTimes.nextToday(LocalTime.of(13, 0)),
-            current = currentPrayer(widgetTimes, LocalTime.of(13, 0)),
-            completed = emptySet()
-        )
-        val dhuhrChip = state.chips.first { it.key == PrayerType.DHUHR.name }
-        assertEquals("Jumuah", dhuhrChip.label)
-        assertTrue(dhuhrChip.isCurrent)
+        assertEquals("Jumu'ah", displayPrayerName(widgetTimes, PrayerType.DHUHR))
+        assertEquals("Dhuhr", displayPrayerName(widgetTimes.copy(date = friday.minusDays(1)), PrayerType.DHUHR))
+        assertEquals(PrayerType.DHUHR, currentPrayer(widgetTimes, LocalTime.of(13, 0)))
     }
 }

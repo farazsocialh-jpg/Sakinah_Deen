@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sakinah.deen.R
+import com.sakinah.deen.WidgetNavigation
 import com.sakinah.deen.data.prefs.AppearancePreferences
 import com.sakinah.deen.data.prefs.SakinahPreferences
 import com.sakinah.deen.domain.astronomy.UserLocationProvider
@@ -133,7 +134,10 @@ private fun startScreenForObjective(objective: UserObjective): SakinahScreen =
 fun RootNavHost(
     /** Screen requested by an incoming Intent extra (e.g. "travel" from the car prompt). */
     navigateToExtra: String? = null,
-    onNavigateToExtraHandled: () -> Unit = {}
+    /** Exact ayah/hadith target sent by a home-screen widget. */
+    widgetNavigation: WidgetNavigation? = null,
+    onNavigateToExtraHandled: () -> Unit = {},
+    onWidgetNavigationHandled: () -> Unit = {}
 ) {
     val koinStarted = remember { GlobalContext.getOrNull() != null }
     val context = LocalContext.current
@@ -301,6 +305,29 @@ fun RootNavHost(
         }
         if (destination != null) navigateTo(destination)
         onNavigateToExtraHandled()
+    }
+
+    // Widget taps carry the exact ayah/hadith to open. Nonces force the destination to
+    // re-scroll even when it is already the current screen (cold start and onNewIntent).
+    LaunchedEffect(widgetNavigation) {
+        val nav = widgetNavigation ?: return@LaunchedEffect
+        when {
+            nav.surahNumber > 0 && nav.ayahNumber > 0 -> {
+                targetSurahNumber = nav.surahNumber
+                targetAyahNumber = nav.ayahNumber
+                quranDeepLinkNonce++
+                navigateTo(SakinahScreen.Quran)
+            }
+            !nav.hadithBookKey.isNullOrBlank() && nav.hadithNumber > 0 -> {
+                targetHadithBookKey = nav.hadithBookKey
+                targetHadithNumber = nav.hadithNumber
+                targetHadithSectionHint = ""
+                targetHadithSearchQuery = ""
+                hadithDeepLinkNonce++
+                navigateTo(SakinahScreen.Hadith)
+            }
+        }
+        onWidgetNavigationHandled()
     }
 
     val startScreen = startScreenForObjective(appearanceConfig.objective)

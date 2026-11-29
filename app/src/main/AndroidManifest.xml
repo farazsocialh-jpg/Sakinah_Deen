@@ -171,6 +171,20 @@
         </receiver>
 
         <receiver
+            android:name=".widget.HadithCardWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_hadith_card_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
+                <action android:name="android.appwidget.action.APPWIDGET_DISABLE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hadith_card_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".widget.HijriCardWidgetReceiver"
             android:exported="true"
             android:label="@string/widget_hijri_card_label">

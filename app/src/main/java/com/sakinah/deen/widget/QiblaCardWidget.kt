@@ -20,7 +20,8 @@ class QiblaCardWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val times = loadWidgetTimes(context)
-        val palette = widgetPaletteFor(context, appWidgetId, currentPrayerWindow(times.times, LocalTime.now(times.zone)))
+        val appearance = widgetAppearanceFor(context, appWidgetId, currentPrayerWindow(times.times, LocalTime.now(times.zone)))
+        val palette = appearance.palette
         val prefs = appPreferences(context)
         val coords = prefs?.locationCoordinates
         val summary = coords?.let { qiblaSummary(it.first, it.second, prefs.locationLabel.ifBlank { "Saved location" }) }
@@ -30,15 +31,15 @@ class QiblaCardWidget : GlanceAppWidget() {
             WidgetShell(palette, open) {
                 when (shape) {
                     WidgetShape.COMPACT -> {
-                        WidgetCaption("QIBLA", palette, fontSize = 11)
-                        WidgetTitle(summary?.let { "${it.bearing}° ${it.cardinal}" } ?: "Set location", palette, fontSize = 18)
+                        WidgetCaption("QIBLA", palette, fontSize = appearance.font(11))
+                        WidgetTitle(summary?.let { "${it.bearing}° ${it.cardinal}" } ?: "Set location", palette, fontSize = appearance.font(18))
                     }
                     WidgetShape.WIDE -> {
                         WidgetRow {
                             Column {
-                                WidgetCaption("QIBLA CARD", palette, fontSize = 11)
-                                WidgetTitle(summary?.let { "${it.bearing}° ${it.cardinal}" } ?: "Set location", palette, fontSize = 20)
-                                WidgetCaption(summary?.city ?: "Tap to open compass", palette, fontSize = 12)
+                                WidgetCaption("QIBLA CARD", palette, fontSize = appearance.font(11))
+                                WidgetTitle(summary?.let { "${it.bearing}° ${it.cardinal}" } ?: "Set location", palette, fontSize = appearance.font(20))
+                                WidgetCaption(summary?.city ?: "Tap to open compass", palette, fontSize = appearance.font(12))
                             }
                             WidgetSpacer()
                             WidgetPill("Open", palette, solid = true)
@@ -46,11 +47,11 @@ class QiblaCardWidget : GlanceAppWidget() {
                     }
                     WidgetShape.SQUARE, WidgetShape.EXPANDED -> {
                         Column(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            WidgetCaption("QIBLA CARD", palette, fontSize = 11)
+                            WidgetCaption("QIBLA CARD", palette, fontSize = appearance.font(11))
                             WidgetVerticalSpacer()
-                            WidgetAccentValue(summary?.let { "${it.bearing}°" } ?: "--", palette, fontSize = 36)
-                            WidgetTitle(summary?.cardinal ?: "Direction", palette, fontSize = 16)
-                            WidgetCaption(summary?.city ?: "Set your location", palette, fontSize = 12)
+                            WidgetAccentValue(summary?.let { "${it.bearing}°" } ?: "--", palette, fontSize = appearance.font(36))
+                            WidgetTitle(summary?.cardinal ?: "Direction", palette, fontSize = appearance.font(16))
+                            WidgetCaption(summary?.city ?: "Set your location", palette, fontSize = appearance.font(12))
                             WidgetVerticalSpacer()
                             WidgetPill("Open Compass", palette, solid = true)
                         }

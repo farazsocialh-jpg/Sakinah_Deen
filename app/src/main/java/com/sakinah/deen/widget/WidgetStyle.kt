@@ -231,6 +231,7 @@ object WidgetPrefsStore {
 
     private val tasbihKey = intPreferencesKey("tasbih_count")
     private val ayahIndexKey = intPreferencesKey("ayah_index")
+    private val hadithIndexKey = intPreferencesKey("hadith_index")
     private val leaveBufferKey = intPreferencesKey("leave_buffer_minutes")
     private val travelModeKey = booleanPreferencesKey("travel_mode")
     private val streakCountKey = intPreferencesKey("streak_count")
@@ -318,6 +319,20 @@ object WidgetPrefsStore {
         context.widgetPrefs.edit { prefs ->
             next = (prefs[ayahIndexKey] ?: 0) + 1
             prefs[ayahIndexKey] = next
+        }
+        return next
+    }
+
+    /** Where the rotating Hadith currently sits in the cached collection. */
+    suspend fun hadithIndex(context: Context): Int =
+        context.widgetPrefs.data.map { it[hadithIndexKey] ?: 0 }.first().coerceAtLeast(0)
+
+    /** Moves to the next hadith; called on phone unlock and by the widget's ↻ button. */
+    suspend fun advanceHadithIndex(context: Context): Int {
+        var next = 0
+        context.widgetPrefs.edit { prefs ->
+            next = (prefs[hadithIndexKey] ?: 0) + 1
+            prefs[hadithIndexKey] = next
         }
         return next
     }

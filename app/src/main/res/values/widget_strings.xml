@@ -8,6 +8,8 @@
     <string translatable="false" name="widget_dhikr_ring_description">A modern tasbih counter with quick +1 and reset actions.</string>
     <string translatable="false" name="widget_verse_card_label">Verse Card</string>
     <string translatable="false" name="widget_verse_card_description">A daily Qur’an verse card with a quick next-ayah action.</string>
+    <string translatable="false" name="widget_hadith_card_label">Hadith Card</string>
+    <string translatable="false" name="widget_hadith_card_description">Arabic matn and a translation in your selected language, with a next-hadith action.</string>
     <string translatable="false" name="widget_hijri_card_label">Hijri Card</string>
     <string translatable="false" name="widget_hijri_card_description">Today’s Hijri date with upcoming Islamic event context.</string>
     <string translatable="false" name="widget_qibla_card_label">Qibla Card</string>
@@ -24,6 +26,9 @@
     <string translatable="false" name="widget_preview_verse_eyebrow">VERSE CARD · 2:152</string>
     <string translatable="false" name="widget_preview_verse_value">Remember Me and I will remember you</string>
     <string translatable="false" name="widget_preview_verse_footer">Surah Al-Baqarah</string>
+    <string translatable="false" name="widget_preview_hadith_eyebrow">HADITH CARD · RIAYAD AS-SALIHIN</string>
+    <string translatable="false" name="widget_preview_hadith_value">Remember Allah and He will remember you</string>
+    <string translatable="false" name="widget_preview_hadith_footer">Bukhari · Next hadith</string>
     <string translatable="false" name="widget_preview_hijri_eyebrow">HIJRI CARD</string>
     <string translatable="false" name="widget_preview_hijri_value">18 Jumada al-Ula 1448</string>
     <string translatable="false" name="widget_preview_hijri_footer">Wed, 19 Nov · next event</string>

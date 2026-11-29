@@ -16,6 +16,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +62,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -92,6 +96,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.HttpURLConnection
 import java.net.URL
@@ -117,11 +122,13 @@ private const val QIBLA_PERMISSION_PREFS = "qibla_permission_state"
 private const val KEY_LOCATION_PERMISSION_REQUESTED = "location_permission_requested"
 
 /** OpenStreetMap tile layer: a North-up 3x3 grid centred on the user's exact coordinates. */
-private val OSM_TILE_URL = "https://tile.openstreetmap.org/$OSM_TILE_ZOOM/%d/%d.png"
+private val OSM_TILE_URL = "https://tile.openstreetmap.org/%d/%d/%d.png"
 private const val OSM_TILE_ZOOM = 17
+private const val OSM_MIN_ZOOM = 15
+private const val OSM_MAX_ZOOM = 19
 private const val OSM_TILE_SIZE_PX = 256
 private const val OSM_TILE_RADIUS = 1
-private const val OSM_USER_AGENT = "ImanCore/1.0 (Android; support@insightsltd.com)"
+private const val OSM_USER_AGENT = "ImanCore-Android/1.0 (support@insightsltd.com)"
 private const val OSM_TILE_CACHE_MAX_BYTES = 12 * 1024 * 1024
 private const val OSM_TILE_TIMEOUT_MS = 12_000L
 
@@ -145,6 +152,42 @@ fun QiblaModesCard(
     var refreshedLocation by remember { mutableStateOf<ResolvedLocation?>(null) }
     var isRefreshingLocation by remember { mutableStateOf(false) }
     var locationRefreshError by remember { mutableStateOf<String?>(null) }
+    var mapZoom by rememberSaveable { mutableIntStateOf(OSM_TILE_ZOOM) }
+    var mapPan by remember { mutableStateOf(Offset.Zero) }
+    var lineStretch by rememberSaveable { mutableFloatStateOf(1f) }
+
+    suspend fun refreshGps() {
+        if (isRefreshingLocation) return
+        isRefreshingLocation = true
+        locationRefreshError = null
+        val result = runCatching {
+            withContext(Dispatchers.IO) { UserLocationProvider(context).getFreshOrCachedLocation() }
+        }
+        result.onSuccess { loc ->
+            if (isValidCoordinates(loc.latitude, loc.longitude)) {
+                refreshedLocation = loc
+                mapPan = Offset.Zero
+                withContext(Dispatchers.IO) {
+                    val label = listOf(loc.cityName, loc.countryName)
+                        .filter { it.isNotBlank() }.joinToString(", ")
+                    val prefs = SakinahPreferences(context)
+                    prefs.saveLocation(loc.latitude, loc.longitude, label)
+                    if (loc.isFromGps) prefs.locationSource = SakinahPreferences.LOCATION_SOURCE_GPS
+                }
+            } else {
+                locationRefreshError = "Could not get a precise location"
+            }
+        }.onFailure {
+            locationRefreshError = "Could not refresh location"
+        }
+        isRefreshingLocation = false
+    }
+
+    // A fresh high-accuracy fix on first open: saved/manual coordinates are kept untouched
+    // when location services are off or permission was denied.
+    LaunchedEffect(Unit) {
+        if (hasLocationPermission(context) && isLocationEnabled(context)) refreshGps()
+    }
 
     // Fall back to the saved Salah city so the Qibla view never hangs on (0, 0) while GPS is
     // slow or unavailable; the map/compass then use the last known usable coordinates.
@@ -285,9 +328,15 @@ fun QiblaModesCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                val locationMeta = refreshedLocation?.let {
-                    if (it.isFromGps) "Precise GPS location" else "Saved location"
-                } ?: if (locationAvailable && isValidCoordinates(latitude, longitude)) "Using current location" else "Using saved/fallback location"
+                val locationMeta = refreshedLocation?.let { loc ->
+                    when {
+                        !loc.isFromGps -> "Saved location"
+                        loc.accuracyMeters != null -> "GPS accuracy ±${loc.accuracyMeters.roundToInt()} m"
+                        else -> "Precise GPS location"
+                    }
+                } ?: if (locationAvailable && isValidCoordinates(latitude, longitude)) {
+                    "Using current location · refresh for GPS accuracy"
+                } else "Using saved/fallback location"
                 Text(
                     text = locationMeta,
                     style = MaterialTheme.typography.labelSmall,
@@ -305,31 +354,7 @@ fun QiblaModesCard(
                     accentColor = MaterialTheme.colorScheme.primary
                 )
                 TextButton(
-                    onClick = {
-                        if (!isRefreshingLocation) {
-                            isRefreshingLocation = true
-                            locationRefreshError = null
-                            scope.launch {
-                                val result = runCatching {
-                                    UserLocationProvider(context).getFreshOrCachedLocation()
-                                }
-                                result.onSuccess { loc ->
-                                    if (isValidCoordinates(loc.latitude, loc.longitude)) {
-                                        refreshedLocation = loc
-                                        val label = listOf(loc.cityName, loc.countryName).filter { it.isNotBlank() }.joinToString(", ")
-                                        val prefs = SakinahPreferences(context)
-                                        prefs.saveLocation(loc.latitude, loc.longitude, label)
-                                        if (loc.isFromGps) prefs.locationSource = SakinahPreferences.LOCATION_SOURCE_GPS
-                                    } else {
-                                        locationRefreshError = "Could not get a precise location"
-                                    }
-                                }.onFailure {
-                                    locationRefreshError = "Could not refresh location"
-                                }
-                                isRefreshingLocation = false
-                            }
-                        }
-                    },
+                    onClick = { scope.launch { refreshGps() } },
                     enabled = !isRefreshingLocation
                 ) {
                     if (isRefreshingLocation) {
@@ -371,7 +396,19 @@ fun QiblaModesCard(
                 longitude = longitude,
                 qiblaBearing = qiblaBearing,
                 distanceKm = distanceKm,
-                facingAzimuthDeg = mapFacingAzimuth
+                facingAzimuthDeg = mapFacingAzimuth,
+                zoom = mapZoom,
+                onZoomChange = { mapZoom = it.coerceIn(OSM_MIN_ZOOM, OSM_MAX_ZOOM) },
+                pan = mapPan,
+                onPanChange = { mapPan = it },
+                lineStretch = lineStretch,
+                onLineStretchChange = { lineStretch = it.coerceIn(0.55f, 1.3f) },
+                onRecenter = {
+                    mapPan = Offset.Zero
+                    mapZoom = OSM_TILE_ZOOM
+                    lineStretch = 1f
+                    scope.launch { refreshGps() }
+                }
             )
 
             QiblaMode.COMPASS -> QiblaCompassPanel(
@@ -592,6 +629,8 @@ private fun actionLabel(action: QiblaAction): String = when (action) {
 /* Map mode                                                                                  */
 /* ---------------------------------------------------------------------------------------- */
 
+private data class TileKey(val x: Int, val y: Int, val zoom: Int, val token: Int)
+
 private sealed interface TileLoadResult {
     data object Loading : TileLoadResult
     data object Failed : TileLoadResult
@@ -606,9 +645,9 @@ internal data class OsmTileAnchor(
     val fractionYPx: Float
 )
 
-internal data class OsmTileSpec(val x: Int, val y: Int) {
+internal data class OsmTileSpec(val x: Int, val y: Int, val zoom: Int = OSM_TILE_ZOOM) {
     // Locale.US keeps the URL digits ASCII under any device language.
-    val url: String get() = String.format(Locale.US, OSM_TILE_URL, x, y)
+    val url: String get() = String.format(Locale.US, OSM_TILE_URL, zoom, x, y)
 }
 
 internal data class LoadedOsmTile(val spec: OsmTileSpec, val image: ImageBitmap)
@@ -642,14 +681,18 @@ internal fun osmTileAnchor(
 }
 
 /** The 3x3 tile grid around [anchor], wrapping longitudes and clamping polar latitudes. */
-internal fun osmTileSpecs(anchor: OsmTileAnchor, radius: Int = OSM_TILE_RADIUS): List<OsmTileSpec> {
-    val tileCount = 1 shl OSM_TILE_ZOOM
+internal fun osmTileSpecs(
+    anchor: OsmTileAnchor,
+    radius: Int = OSM_TILE_RADIUS,
+    zoom: Int = OSM_TILE_ZOOM
+): List<OsmTileSpec> {
+    val tileCount = 1 shl zoom
     return buildList {
         for (dy in -radius..radius) {
             for (dx in -radius..radius) {
                 val x = Math.floorMod(anchor.centerTileX + dx, tileCount)
                 val y = (anchor.centerTileY + dy).coerceIn(0, tileCount - 1)
-                add(OsmTileSpec(x, y))
+                add(OsmTileSpec(x, y, zoom))
             }
         }
     }
@@ -667,6 +710,23 @@ internal fun wrappedTileDelta(x: Int, centerX: Int, zoom: Int = OSM_TILE_ZOOM): 
 /** Smallest angle between two bearings (0..180), used for the ±5° alignment highlight. */
 internal fun angularDistanceDeg(first: Float, second: Float): Float =
     abs(shortestAngleDelta(first, second))
+
+/** True when a drag starts on the Qibla line's draggable end handle. */
+private fun isNearLineHandle(
+    start: Offset,
+    size: androidx.compose.ui.unit.IntSize,
+    bearing: Float,
+    stretch: Float
+): Boolean {
+    val centre = Offset(size.width / 2f, size.height / 2f)
+    val radius = minOf(size.width, size.height) * 0.34f * stretch
+    val rad = Math.toRadians(bearing.toDouble())
+    val handle = Offset(
+        centre.x + sin(rad).toFloat() * radius,
+        centre.y - cos(rad).toFloat() * radius
+    )
+    return (start - handle).getDistance() <= 44f
+}
 
 /** Small bitmap cache so panning back over the same tiles does not hit the network again. */
 private object OsmTileCache {
@@ -716,12 +776,16 @@ private fun loadOsmTile(spec: OsmTileSpec): LoadedOsmTile? {
 }
 
 @Composable
-private fun rememberOsmTiles(anchor: OsmTileAnchor, reloadToken: Int): TileLoadResult {
-    val key = Triple(anchor.centerTileX, anchor.centerTileY, reloadToken)
+private fun rememberOsmTiles(
+    anchor: OsmTileAnchor,
+    zoom: Int,
+    reloadToken: Int
+): TileLoadResult {
+    val key = TileKey(anchor.centerTileX, anchor.centerTileY, zoom, reloadToken)
     var result by remember(key) { mutableStateOf<TileLoadResult>(TileLoadResult.Loading) }
     LaunchedEffect(key) {
         val loaded = withTimeoutOrNull(OSM_TILE_TIMEOUT_MS) {
-            osmTileSpecs(anchor).map { spec ->
+            osmTileSpecs(anchor, zoom = zoom).map { spec ->
                 async(Dispatchers.IO) { loadOsmTile(spec) }
             }.awaitAll().filterNotNull()
         }
@@ -736,11 +800,18 @@ private fun QiblaMapView(
     longitude: Double,
     qiblaBearing: Float,
     distanceKm: Int,
-    facingAzimuthDeg: Float?
+    facingAzimuthDeg: Float?,
+    zoom: Int,
+    onZoomChange: (Int) -> Unit,
+    pan: Offset,
+    onPanChange: (Offset) -> Unit,
+    lineStretch: Float,
+    onLineStretchChange: (Float) -> Unit,
+    onRecenter: () -> Unit
 ) {
-    var reloadToken by remember(latitude, longitude) { mutableIntStateOf(0) }
-    val anchor = remember(latitude, longitude) { osmTileAnchor(latitude, longitude) }
-    val tileResult = rememberOsmTiles(anchor, reloadToken)
+    var reloadToken by remember(latitude, longitude, zoom) { mutableIntStateOf(0) }
+    val anchor = remember(latitude, longitude, zoom) { osmTileAnchor(latitude, longitude, zoom) }
+    val tileResult = rememberOsmTiles(anchor, zoom, reloadToken)
     val aligned = facingAzimuthDeg?.let {
         angularDistanceDeg(it, qiblaBearing) <= MAP_ALIGNMENT_TOLERANCE_DEG
     } ?: false
@@ -751,6 +822,20 @@ private fun QiblaMapView(
                 .fillMaxWidth()
                 .height(230.dp)
                 .clip(RoundedCornerShape(12.dp))
+                .pointerInput(Unit) {
+                    // Pinch zooms between street and building detail (z15–z19). Panning is
+                    // handled by the canvas drag detector below so a handle drag never
+                    // double-pans the map.
+                    detectTransformGestures { _, _, zoomChange, _ ->
+                        if (zoomChange > 1.06f || zoomChange < 0.94f) {
+                            onZoomChange(zoom + if (zoomChange > 1f) 1 else -1)
+                        }
+                    }
+                }
+                .pointerInput(Unit) {
+                    // Double tap snaps the stretchable Qibla line back to its default length.
+                    detectTapGestures(onDoubleTap = { onLineStretchChange(1f) })
+                }
         ) {
             // The drawn grid is painted first: it is the immediate placeholder while tiles
             // load and the offline fallback if no tile can be fetched at all.
@@ -762,6 +847,12 @@ private fun QiblaMapView(
                 facingAzimuthDeg = facingAzimuthDeg,
                 aligned = aligned,
                 failed = tileResult is TileLoadResult.Failed,
+                zoom = zoom,
+                pan = pan,
+                lineStretch = lineStretch,
+                onLineStretchChange = onLineStretchChange,
+                onPanChange = onPanChange,
+                onResetLine = { onLineStretchChange(1f) },
                 onRetry = { reloadToken++ },
                 modifier = Modifier.matchParentSize()
             )
@@ -791,12 +882,41 @@ private fun QiblaMapView(
                     }
                 }
             }
+
+            // Zoom / pan controls, kept clear of the bearing pill and attribution.
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                MapControlButton("+") { onZoomChange((zoom + 1).coerceIn(OSM_MIN_ZOOM, OSM_MAX_ZOOM)) }
+                MapControlButton("−") { onZoomChange((zoom - 1).coerceIn(OSM_MIN_ZOOM, OSM_MAX_ZOOM)) }
+                MapControlButton("⌖") { onRecenter() }
+            }
         }
 
         Text(
             text = "Align yourself with the dashed line relative to your building or street.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun MapControlButton(label: String, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+        shadowElevation = 2.dp
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -815,6 +935,12 @@ private fun QiblaMapBaseLayer(
     facingAzimuthDeg: Float?,
     aligned: Boolean,
     failed: Boolean,
+    zoom: Int,
+    pan: Offset,
+    lineStretch: Float,
+    onLineStretchChange: (Float) -> Unit,
+    onPanChange: (Offset) -> Unit,
+    onResetLine: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -822,6 +948,7 @@ private fun QiblaMapBaseLayer(
     val rayColor = if (aligned) SahihGreen else MaterialTheme.colorScheme.primary
     val pinColor = MaterialTheme.colorScheme.onSurface
     val outlineColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
+    var draggingHandle by remember { mutableStateOf(false) }
 
     Surface(
         modifier = modifier,
@@ -831,6 +958,28 @@ private fun QiblaMapBaseLayer(
             Canvas(
                 modifier = Modifier
                     .matchParentSize()
+                    .pointerInput(qiblaBearing, lineStretch) {
+                        detectDragGestures(
+                            onDragStart = { start ->
+                                draggingHandle = isNearLineHandle(
+                                    start, size, qiblaBearing, lineStretch
+                                )
+                            },
+                            onDrag = { change, dragAmount ->
+                                if (draggingHandle) {
+                                    val centre = Offset(size.width / 2f, size.height / 2f)
+                                    val base = minOf(size.width, size.height) * 0.34f
+                                    val distance = (change.position - centre).getDistance()
+                                    onLineStretchChange((distance / base).coerceIn(0.55f, 1.3f))
+                                } else {
+                                    onPanChange(pan + dragAmount)
+                                }
+                                change.consume()
+                            },
+                            onDragEnd = { draggingHandle = false },
+                            onDragCancel = { draggingHandle = false }
+                        )
+                    }
                     .semantics {
                         contentDescription =
                             if (facingAzimuthDeg != null) {
@@ -842,7 +991,7 @@ private fun QiblaMapBaseLayer(
             ) {
                 val width = size.width
                 val height = size.height
-                val centre = Offset(width / 2f, height / 2f)
+                val centre = Offset(width / 2f + pan.x, height / 2f + pan.y)
                 rotate(degrees = -(facingAzimuthDeg ?: 0f), pivot = centre) {
 
                 // Immediate placeholder / offline fallback: the original drawn grid.
@@ -860,7 +1009,7 @@ private fun QiblaMapBaseLayer(
                     translate(centre.x, centre.y) {
                         scale(tileScale, tileScale) {
                             tiles.forEach { tile ->
-                                val dx = wrappedTileDelta(tile.spec.x, anchor.centerTileX)
+                                val dx = wrappedTileDelta(tile.spec.x, anchor.centerTileX, zoom)
                                 val dy = tile.spec.y - anchor.centerTileY
                                 drawImage(
                                     image = tile.image,
@@ -874,7 +1023,7 @@ private fun QiblaMapBaseLayer(
                     }
                 }
 
-                val radius = minOf(width, height) * 0.34f
+                val radius = minOf(width, height) * 0.34f * lineStretch
                 val bearingRad = Math.toRadians(qiblaBearing.toDouble())
                 val kaaba = Offset(
                     centre.x + sin(bearingRad).toFloat() * radius,
@@ -963,6 +1112,13 @@ private fun QiblaMapBaseLayer(
                 )
                 drawCircle(color = rayColor, radius = 10f, center = kaaba, style = Stroke(width = 3f))
                 drawCircle(color = rayColor, radius = 4f, center = kaaba)
+                // Draggable end handle; drag to stretch the line, double-tap to reset.
+                drawCircle(
+                    color = outlineColor,
+                    radius = 18f,
+                    center = kaaba,
+                    style = Stroke(width = 3f)
+                )
 
                 // Fixed true-north tick above the Qibla ray.
                 drawLine(
@@ -1001,7 +1157,7 @@ private fun QiblaMapBaseLayer(
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = if (facingAzimuthDeg != null) "Heading-up · shows where you're facing" else "North-up · compass facing unavailable",
+                        text = "${if (facingAzimuthDeg != null) "Heading-up · shows where you're facing" else "North-up · compass facing unavailable"} · zoom $zoom",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -1013,27 +1169,34 @@ private fun QiblaMapBaseLayer(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
-                        TextButton(onClick = onRetry) {
-                            Text("Retry map", fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = onResetLine) {
+                                Text("Reset line", fontSize = 12.sp)
+                            }
+                            TextButton(onClick = onRetry) {
+                                Text("Retry map", fontSize = 12.sp)
+                            }
                         }
                     }
                 }
             }
 
-            // Required attribution for OpenStreetMap tile data.
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(6.dp),
-                shape = RoundedCornerShape(4.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
-            ) {
-                Text(
-                    text = "© OpenStreetMap",
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                    fontSize = 9.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            // Attribution is shown whenever OSM tile data is actually on screen.
+            if (tiles.isNotEmpty()) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(6.dp),
+                    shape = RoundedCornerShape(4.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                ) {
+                    Text(
+                        text = "© OpenStreetMap",
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                        fontSize = 9.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

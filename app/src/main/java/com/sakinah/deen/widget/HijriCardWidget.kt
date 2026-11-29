@@ -23,7 +23,8 @@ class HijriCardWidget : GlanceAppWidget() {
         val times = loadWidgetTimes(context)
         val today = LocalDate.now(times.zone)
         val now = LocalTime.now(times.zone)
-        val palette = widgetPaletteFor(context, appWidgetId, currentPrayerWindow(times.times, now))
+        val appearance = widgetAppearanceFor(context, appWidgetId, currentPrayerWindow(times.times, now))
+        val palette = appearance.palette
         val hijri = hijriFor(today)
         val event = nextIslamicEvent(today)
         provideContent {
@@ -32,29 +33,29 @@ class HijriCardWidget : GlanceAppWidget() {
             WidgetShell(palette, open) {
                 when (shape) {
                     WidgetShape.COMPACT -> {
-                        WidgetCaption("HIJRI", palette, fontSize = 11)
-                        WidgetTitle(hijri.compactLabel, palette, fontSize = 16)
-                        WidgetCaption(weekdayDate(today), palette, fontSize = 12)
+                        WidgetCaption("HIJRI", palette, fontSize = appearance.font(11))
+                        WidgetTitle(hijri.compactLabel, palette, fontSize = appearance.font(16))
+                        WidgetCaption(weekdayDate(today), palette, fontSize = appearance.font(12))
                     }
                     WidgetShape.WIDE -> {
                         WidgetRow {
                             Column {
-                                WidgetCaption("HIJRI CARD", palette, fontSize = 11)
-                                WidgetTitle(hijri.label, palette, fontSize = 16)
-                                WidgetCaption(weekdayDate(today), palette, fontSize = 12)
+                                WidgetCaption("HIJRI CARD", palette, fontSize = appearance.font(11))
+                                WidgetTitle(hijri.label, palette, fontSize = appearance.font(16))
+                                WidgetCaption(weekdayDate(today), palette, fontSize = appearance.font(12))
                             }
                             WidgetSpacer()
-                            WidgetPill("${event.name} ${relativeDays(event.daysAway)}", palette, solid = event.daysAway == 0, fontSize = 11)
+                            WidgetPill("${event.name} ${relativeDays(event.daysAway)}", palette, solid = event.daysAway == 0, fontSize = appearance.font(11))
                         }
                     }
                     WidgetShape.SQUARE, WidgetShape.EXPANDED -> {
                         Column(modifier = GlanceModifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            WidgetCaption("HIJRI CARD", palette, fontSize = 11)
-                            WidgetAccentValue(hijri.day.toString(), palette, fontSize = 38)
-                            WidgetTitle(hijri.monthYearLabel, palette, fontSize = 15)
-                            WidgetCaption("${hijri.year} AH · ${weekdayDate(today)}", palette, fontSize = 12)
+                            WidgetCaption("HIJRI CARD", palette, fontSize = appearance.font(11))
+                            WidgetAccentValue(hijri.day.toString(), palette, fontSize = appearance.font(38))
+                            WidgetTitle(hijri.monthYearLabel, palette, fontSize = appearance.font(15))
+                            WidgetCaption("${hijri.year} AH · ${weekdayDate(today)}", palette, fontSize = appearance.font(12))
                             WidgetVerticalSpacer()
-                            WidgetPill("${event.name} ${relativeDays(event.daysAway)}", palette, solid = event.daysAway == 0, fontSize = 11)
+                            WidgetPill("${event.name} ${relativeDays(event.daysAway)}", palette, solid = event.daysAway == 0, fontSize = appearance.font(11))
                         }
                     }
                 }

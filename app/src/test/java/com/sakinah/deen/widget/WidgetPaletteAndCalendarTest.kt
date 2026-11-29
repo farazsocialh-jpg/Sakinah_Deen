@@ -268,15 +268,16 @@ class WidgetCalendarTest {
     }
 
     @Test
-    fun `catalog ships exactly the six streamlined widgets`() {
+    fun `catalog ships the streamlined widget suite`() {
         val receivers = WidgetCatalog.entries.map { it.receiverClassName }
-        assertEquals(6, receivers.size)
+        assertEquals(7, receivers.size)
         assertEquals(receivers.size, receivers.distinct().size)
         assertEquals(
             setOf(
                 "PrayerPulseWidgetReceiver",
                 "DhikrRingWidgetReceiver",
                 "VerseCardWidgetReceiver",
+                "HadithCardWidgetReceiver",
                 "HijriCardWidgetReceiver",
                 "QiblaCardWidgetReceiver",
                 "ScholarCardWidgetReceiver"

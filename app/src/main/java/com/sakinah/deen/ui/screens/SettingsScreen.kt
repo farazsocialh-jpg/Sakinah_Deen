@@ -675,6 +675,7 @@ fun SettingsScreen(
                                 labelProvider = { it.label },
                                 onSelect = { mode ->
                                     appearancePrefs.update { it.copy(themeMode = mode) }
+                                    scope.launch { updateAllWidgets(context) }
                                     val sharedMode = when (mode) {
                                         UiThemeMode.LIGHT -> ThemeMode.LIGHT
                                         UiThemeMode.DARK -> ThemeMode.DARK
@@ -691,6 +692,7 @@ fun SettingsScreen(
                                 selected = appearanceConfig.palette,
                                 onSelect = { palette ->
                                     appearancePrefs.update { it.copy(palette = palette) }
+                                    scope.launch { updateAllWidgets(context) }
                                 }
                             )
                         }
@@ -857,6 +859,7 @@ fun SettingsScreen(
                                     labelProvider = { it.label },
                                     onSelect = { preset ->
                                         appearancePrefs.update { it.copy(fontScale = preset) }
+                                        scope.launch { updateAllWidgets(context) }
                                     }
                                 )
 
@@ -870,7 +873,10 @@ fun SettingsScreen(
                                             )
                                         }
                                     },
-                                    valueRange = 16f..40f
+                                    valueRange = 16f..40f,
+                                    onValueChangeFinished = {
+                                        scope.launch { updateAllWidgets(context) }
+                                    }
                                 )
 
                                 Row(
@@ -1259,6 +1265,7 @@ fun SettingsScreen(
                                                 )
                                             )
                                         }
+                                        scope.launch { updateAllWidgets(context) }
                                         showTranslationSheet = false
                                         translationQuery = ""
                                     }

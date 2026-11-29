@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
 import androidx.core.content.ContextCompat
-import androidx.glance.appwidget.updateAll
 import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -22,7 +21,6 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.sakinah.deen.service.NotificationChannels
 import com.sakinah.deen.service.PrayerAlarmScheduler
 import com.sakinah.deen.work.DailyHabitResetWorker
-import com.sakinah.deen.widget.VerseCardWidget
 import com.sakinah.deen.widget.WidgetPrefsStore
 import com.sakinah.deen.work.KoinWorkerFactory
 import com.sakinah.deen.work.SalahGuideReminderWorker
@@ -57,11 +55,21 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
     private val userPresentReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != Intent.ACTION_USER_PRESENT) return
-            applicationScope.launch {
+            applicationScope.launch(Dispatchers.IO) {
                 runCatching {
                     WidgetPrefsStore.advanceAyahIndex(context)
-                    VerseCardWidget().updateAll(context)
+                    WidgetPrefsStore.advanceHadithIndex(context)
+                    com.sakinah.deen.widget.updateAllWidgets(context.applicationContext)
                 }
+            }
+        }
+    }
+
+    /** Clock/timezone changes and screen-on must repaint countdowns immediately. */
+    private val timeChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            applicationScope.launch(Dispatchers.IO) {
+                runCatching { com.sakinah.deen.widget.updateAllWidgets(context.applicationContext) }
             }
         }
     }
@@ -109,13 +117,27 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
             runCatching { SakinahEncryptedDatabase.getInstance(this@SakinahApp, passphrase) }
         }
 
-        // Registered at runtime rather than in the manifest: an implicit ACTION_USER_PRESENT
-        // broadcast can only be received this way since Android 8.
+        // Registered at runtime rather than in the manifest: implicit broadcasts can only be
+        // received this way since Android 8.
         runCatching {
             ContextCompat.registerReceiver(
                 this,
                 userPresentReceiver,
                 IntentFilter(Intent.ACTION_USER_PRESENT),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        }
+        runCatching {
+            ContextCompat.registerReceiver(
+                this,
+                timeChangeReceiver,
+                IntentFilter().apply {
+                    addAction(Intent.ACTION_TIME_CHANGED)
+                    addAction(Intent.ACTION_DATE_CHANGED)
+                    addAction(Intent.ACTION_TIMEZONE_CHANGED)
+                    addAction(Intent.ACTION_SCREEN_ON)
+                    addAction(Intent.ACTION_TIME_TICK)
+                },
                 ContextCompat.RECEIVER_NOT_EXPORTED
             )
         }
@@ -132,6 +154,7 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
         applicationScope.launch(Dispatchers.IO) {
             scheduleDailyHabitReset()
             scheduleSalahGuideReminder()
+            com.sakinah.deen.work.WidgetRefreshWorker.schedule(this@SakinahApp)
 
             // Restore exact alarms on cold start only for a location the user actually saved.
             // Never arm reminders for a bootstrap/default city before onboarding.

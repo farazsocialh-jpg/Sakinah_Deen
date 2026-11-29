@@ -84,6 +84,10 @@ internal fun salahDao(context: Context): SalahDao? =
 internal fun quranDao(context: Context): QuranDao? =
     WidgetRepositories.quranDao ?: database(context)?.quranDao()
 
+internal fun hadithDao(context: Context): com.sakinah.deen.data.database.dao.HadithDao? =
+    runCatching { GlobalContext.getOrNull()?.getOrNull<com.sakinah.deen.data.database.dao.HadithDao>() }
+        .getOrNull() ?: database(context)?.hadithDao()
+
 /** The saved location's zone, so a manually chosen city keeps its own times. */
 internal fun activeZone(context: Context): ZoneId =
     runCatching { AzaanScheduling.activeZoneId(SakinahPreferences(context)) }
@@ -507,7 +511,12 @@ data class DailyAyah(
     val reference: String,
     val surahName: String,
     val translation: String,
-    val arabic: String = ""
+    val arabic: String = "",
+    /** Exact coordinates used for the widget's deep link into the Quran reader. */
+    val surahNumber: Int = reference.substringBefore(':').toIntOrNull() ?: 1,
+    val ayahNumber: Int = reference.substringAfter(':').toIntOrNull() ?: 1,
+    /** Language actually shown on the widget, reported in the header badge. */
+    val translationLanguage: String = "English"
 ) {
     /** "Al-Baqarah · 2:152" for the taller layouts. */
     fun surahLabel(): String = if (surahName.isBlank()) reference else "$surahName · $reference"
@@ -623,8 +632,17 @@ fun curatedAyahFor(index: Int): DailyAyah =
 /**
  * Sequential Quran verse for the Verse Card widget. Starts at Al-Fatiha 1:1 (Bismillah)
  * and advances through the entire Quran in order, wrapping at the end.
+ *
+ * The translation is read from the per-translation cache for the exact edition the user
+ * selected, never from a hardcoded English column. If that edition has not been downloaded
+ * yet we fall back to the bundled English text, then to the offline curated set.
  */
-suspend fun loadDailyAyah(context: Context, index: Int): DailyAyah {
+suspend fun loadDailyAyah(
+    context: Context,
+    index: Int,
+    translationId: Int = com.sakinah.deen.network.IslamicDataRepository.DEFAULT_TRANSLATION_ID,
+    languageName: String = "English"
+): DailyAyah {
     val dao = quranDao(context)
     if (dao != null) {
         val total = runCatching { dao.countAllAyahs() }.getOrDefault(0)
@@ -634,13 +652,22 @@ suspend fun loadDailyAyah(context: Context, index: Int): DailyAyah {
             if (row != null) {
                 val surahName = row.surahNameEnglish?.takeIf { it.isNotBlank() }
                     ?: "Surah ${row.surahNumber}"
-                return DailyAyah(
-                    reference = "${row.surahNumber}:${row.ayahNumber}",
-                    surahName = surahName,
-                    translation = row.translation?.takeIf { it.isNotBlank() }
-                        ?: "Tap to read this ayah in the Quran.",
-                    arabic = row.textUthmani
-                )
+                val selected = runCatching {
+                    dao.getTranslationText(row.surahNumber, row.ayahNumber, translationId)
+                }.getOrNull()?.takeIf { it.isNotBlank() }
+                val bundled = row.translation?.takeIf { it.isNotBlank() }
+                val text = selected ?: bundled
+                if (text != null) {
+                    return DailyAyah(
+                        reference = "${row.surahNumber}:${row.ayahNumber}",
+                        surahName = surahName,
+                        translation = text,
+                        arabic = row.textUthmani,
+                        surahNumber = row.surahNumber,
+                        ayahNumber = row.ayahNumber,
+                        translationLanguage = if (selected != null) languageName else "English"
+                    )
+                }
             }
         }
     }
@@ -649,10 +676,66 @@ suspend fun loadDailyAyah(context: Context, index: Int): DailyAyah {
         return DailyAyah(
             reference = "1:1",
             surahName = "Al-Fatihah",
-            translation = "In the name of Allah, the Entirely Merciful, the Especially Merciful."
+            translation = "In the name of Allah, the Entirely Merciful, the Especially Merciful.",
+            arabic = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
         )
     }
     return curatedAyahFor(index - 1)
+}
+
+// ---------------------------------------------------------------------------
+// Hadith card
+// ---------------------------------------------------------------------------
+
+/** One hadith for the widget, with the text in the user's selected language. */
+data class DailyHadith(
+    val bookKey: String,
+    val hadithNumber: Int,
+    val arabicNumber: String,
+    val collection: String,
+    val chapter: String,
+    val arabicText: String,
+    val text: String,
+    val languageCode: String,
+    val grade: String = ""
+) {
+    val reference: String get() = if (arabicNumber.isNotBlank()) arabicNumber else hadithNumber.toString()
+    val sourceLabel: String get() = listOf(collection, chapter).filter { it.isNotBlank() }.joinToString(" · ")
+}
+
+/**
+ * Sequential hadith for the Home screen. Prefers the edition selected in Appearance &
+ * Reading; if that language has no cached collection it falls back to whatever is cached
+ * so the widget still works offline.
+ */
+suspend fun loadDailyHadith(context: Context, index: Int, languageCode: String): DailyHadith? {
+    val dao = hadithDao(context) ?: return null
+    val normalized = languageCode.trim().ifBlank { "eng" }
+    val byLanguage = runCatching { dao.countHadithsByLanguage(normalized) }.getOrDefault(0)
+    val total = if (byLanguage > 0) byLanguage else runCatching { dao.countAllHadiths() }.getOrDefault(0)
+    if (total <= 0) return null
+    val offset = Math.floorMod(index, total)
+    val row = if (byLanguage > 0) {
+        runCatching { dao.getHadithByOffset(normalized, offset) }.getOrNull()
+    } else {
+        runCatching { dao.getAnyHadithByOffset(offset) }.getOrNull()
+    } ?: return null
+    val text = if (byLanguage > 0) {
+        row.englishText.takeIf { it.isNotBlank() }
+    } else {
+        row.englishText.takeIf { it.isNotBlank() }
+    } ?: return null
+    return DailyHadith(
+        bookKey = row.bookKey,
+        hadithNumber = row.hadithNumber,
+        arabicNumber = row.arabicNumber,
+        collection = row.bookTitle,
+        chapter = row.chapterTitle,
+        arabicText = row.arabicText,
+        text = text,
+        languageCode = row.languageCode,
+        grade = row.grade
+    )
 }
 
 // ---------------------------------------------------------------------------

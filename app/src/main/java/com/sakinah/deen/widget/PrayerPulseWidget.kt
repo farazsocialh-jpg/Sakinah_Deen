@@ -2,6 +2,7 @@ package com.sakinah.deen.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -30,7 +31,6 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.compose.ui.graphics.Color
 import com.sakinah.deen.data.model.PrayerType
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -47,18 +47,21 @@ class PrayerPulseWidget : GlanceAppWidget() {
         val epochDay = times.date.toEpochDay()
         val completed = loadCompletedPrayers(context, epochDay)
         val next = times.nextToday(now) ?: PrayerType.FAJR
+        val active = currentPrayer(times, now) ?: next
         val window = currentPrayerWindow(times.times, now)
-        val palette = widgetPaletteFor(context, appWidgetId, window)
+        val appearance = widgetAppearanceFor(context, appWidgetId, window)
         val progress = prayerProgress(times.times, now)
 
         provideContent {
             val shape = shapeOf(LocalSize.current)
-            val openSalah = openAppAction(LocalContext.current, "salah")
-            WidgetShell(palette, openSalah) {
+            // Tapping the card opens Salah; the dedicated mark-prayed chips below use their
+            // own ActionCallback, so the two gestures never compete.
+            WidgetShell(appearance.palette, openAppAction(LocalContext.current, "salah")) {
                 when (shape) {
-                    WidgetShape.COMPACT -> CompactPrayer(palette, times, next, completed, progress)
-                    WidgetShape.WIDE -> WidePrayer(palette, times, now, next, completed, progress)
-                    WidgetShape.SQUARE, WidgetShape.EXPANDED -> FullPrayer(palette, times, now, next, completed, progress, shape == WidgetShape.EXPANDED)
+                    WidgetShape.COMPACT -> CompactPrayer(appearance, times, next, active, completed, progress)
+                    WidgetShape.WIDE -> WidePrayer(appearance, times, now, next, active, completed, progress)
+                    WidgetShape.SQUARE, WidgetShape.EXPANDED ->
+                        FullPrayer(appearance, times, now, next, active, completed, progress, shape == WidgetShape.EXPANDED)
                 }
             }
         }
@@ -66,43 +69,75 @@ class PrayerPulseWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun CompactPrayer(palette: WidgetPalette, times: WidgetTimes, next: PrayerType, completed: Set<String>, progress: Float) {
-    WidgetCaption("NEXT PRAYER", palette, fontSize = 11)
+private fun CompactPrayer(
+    appearance: WidgetAppearance,
+    times: WidgetTimes,
+    next: PrayerType,
+    active: PrayerType,
+    completed: Set<String>,
+    progress: Float
+) {
+    val palette = appearance.palette
+    WidgetCaption("NEXT PRAYER", palette, fontSize = appearance.font(11))
     WidgetGap(2)
     WidgetRow {
-        WidgetTitle(displayPrayerName(times, next), palette, fontSize = 18)
+        Column {
+            WidgetTitle(displayPrayerName(times, next), palette, fontSize = appearance.font(18))
+            WidgetAccentValue(times.label(next), palette, fontSize = appearance.font(14))
+        }
         WidgetSpacer()
-        WidgetAccentValue(times.label(next), palette, fontSize = 16)
+        MarkPrayedChip(appearance, active, completed.contains(active.name), compact = true)
     }
     WidgetGap(6)
     WidgetProgress(progress, palette)
 }
 
 @Composable
-private fun WidePrayer(palette: WidgetPalette, times: WidgetTimes, now: LocalTime, next: PrayerType, completed: Set<String>, progress: Float) {
+private fun WidePrayer(
+    appearance: WidgetAppearance,
+    times: WidgetTimes,
+    now: LocalTime,
+    next: PrayerType,
+    active: PrayerType,
+    completed: Set<String>,
+    progress: Float
+) {
+    val palette = appearance.palette
     WidgetRow {
         Column {
-            WidgetCaption("PRAYER PULSE", palette, fontSize = 11)
-            WidgetTitle("${displayPrayerName(times, next)} · ${times.label(next)}", palette, fontSize = 16)
-            WidgetCaption(countdownText(times, now, next), palette, maxLines = 1, fontSize = 12)
+            WidgetCaption("PRAYER PULSE", palette, fontSize = appearance.font(11))
+            WidgetTitle("${displayPrayerName(times, next)} · ${times.label(next)}", palette, fontSize = appearance.font(16))
+            WidgetCaption(countdownText(times, now, next), palette, maxLines = 1, fontSize = appearance.font(12))
         }
         WidgetSpacer()
-        WidgetPill("${completed.size}/5", palette, solid = completed.size == 5)
+        MarkPrayedChip(appearance, active, completed.contains(active.name))
+        WidgetInlineGap(4)
+        WidgetPill("${completed.size}/5", palette, solid = completed.size == 5, fontSize = appearance.font(11))
     }
     WidgetGap(8)
     WidgetProgress(progress, palette)
 }
 
 @Composable
-private fun FullPrayer(palette: WidgetPalette, times: WidgetTimes, now: LocalTime, next: PrayerType, completed: Set<String>, progress: Float, expanded: Boolean) {
+private fun FullPrayer(
+    appearance: WidgetAppearance,
+    times: WidgetTimes,
+    now: LocalTime,
+    next: PrayerType,
+    active: PrayerType,
+    completed: Set<String>,
+    progress: Float,
+    expanded: Boolean
+) {
+    val palette = appearance.palette
     WidgetRow {
         Column {
-            WidgetCaption("PRAYER PULSE", palette, fontSize = 11)
-            WidgetTitle(displayPrayerName(times, next), palette, fontSize = 20)
-            WidgetCaption(countdownText(times, now, next), palette, maxLines = 1, fontSize = 12)
+            WidgetCaption("PRAYER PULSE", palette, fontSize = appearance.font(11))
+            WidgetTitle(displayPrayerName(times, active), palette, fontSize = appearance.font(20))
+            WidgetCaption(countdownText(times, now, next), palette, maxLines = 1, fontSize = appearance.font(12))
         }
         WidgetSpacer()
-        WidgetPill("${completed.size}/5", palette, solid = completed.size == 5)
+        MarkPrayedChip(appearance, active, completed.contains(active.name))
     }
     WidgetGap(8)
     WidgetProgress(progress, palette)
@@ -116,27 +151,63 @@ private fun FullPrayer(palette: WidgetPalette, times: WidgetTimes, now: LocalTim
             modifier = GlanceModifier.fillMaxWidth()
                 .background(if (done || isNext) palette.pillBackground else TRANSPARENT)
                 .cornerRadius(12.dp)
-                .padding(horizontal = 8.dp, vertical = 5.dp)
-                .clickable(actionRunCallback<TogglePrayerPulseAction>(actionParametersOf(PrayerPulseKey.TYPE to type.name))),
+                .padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (done) "●" else "○",
-                style = TextStyle(color = if (done || isNext) palette.accent else palette.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                text = if (done) "✓" else "○",
+                style = TextStyle(
+                    color = if (done || isNext) palette.accent else palette.secondaryText,
+                    fontSize = appearance.font(12).sp,
+                    fontWeight = FontWeight.Bold
+                )
             )
             WidgetInlineGap(6)
-            Text(name, style = TextStyle(color = palette.primaryText, fontSize = 13.sp, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium))
+            Text(
+                name,
+                style = TextStyle(
+                    color = palette.primaryText,
+                    fontSize = appearance.font(13).sp,
+                    fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium
+                )
+            )
             WidgetSpacer()
-            Text(times.label(type), style = TextStyle(color = if (isNext) palette.accent else palette.secondaryText, fontSize = 12.sp))
+            Text(
+                times.label(type),
+                style = TextStyle(color = if (isNext) palette.accent else palette.secondaryText, fontSize = appearance.font(12).sp)
+            )
+            WidgetInlineGap(6)
+            MarkPrayedChip(appearance, type, done, compact = true)
         }
         WidgetGap(4)
     }
     if (!expanded && OBLIGATORY_PRAYERS.size > 4) {
-        WidgetCaption("+1 more in expanded view", palette, fontSize = 11)
+        WidgetCaption("+1 more in expanded view", palette, fontSize = appearance.font(11))
     }
 }
 
-private fun displayPrayerName(times: WidgetTimes, type: PrayerType): String {
+/** A dedicated chip whose tap toggles completion, independent of the card's Salah tap. */
+@Composable
+private fun MarkPrayedChip(
+    appearance: WidgetAppearance,
+    type: PrayerType,
+    done: Boolean,
+    compact: Boolean = false
+) {
+    WidgetPill(
+        text = if (done) "✓ Prayed" else "Mark prayed",
+        palette = appearance.palette,
+        solid = done,
+        fontSize = appearance.font(if (compact) 10 else 11),
+        modifier = GlanceModifier.clickable(
+            actionRunCallback<TogglePrayerPulseAction>(
+                actionParametersOf(PrayerPulseKey.TYPE to type.name)
+            )
+        )
+    )
+}
+
+internal fun displayPrayerName(times: WidgetTimes, type: PrayerType): String {
     if (times.date.dayOfWeek == DayOfWeek.FRIDAY && type == PrayerType.DHUHR) return "Jumu'ah"
     return prayerLabel(type)
 }
@@ -154,6 +225,8 @@ class TogglePrayerPulseAction : ActionCallback {
         runCatching {
             val type = parameters[PrayerPulseKey.TYPE] ?: return
             togglePrayerForWidget(context, type)
+            // Repaint this instance first, then all others.
+            PrayerPulseWidget().update(context, glanceId)
             PrayerPulseWidget().updateAll(context)
         }
     }
