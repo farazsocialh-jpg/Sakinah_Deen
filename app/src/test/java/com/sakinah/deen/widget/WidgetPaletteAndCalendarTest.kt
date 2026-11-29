@@ -274,12 +274,12 @@ class WidgetCalendarTest {
         assertEquals(receivers.size, receivers.distinct().size)
         assertEquals(
             setOf(
-                "SalahTrackerWidgetReceiver",
-                "TasbihWidgetReceiver",
-                "DailyAyahWidgetReceiver",
-                "HijriDateWidgetReceiver",
-                "QiblaWidgetReceiver",
-                "AiScholarWidgetReceiver"
+                "PrayerPulseWidgetReceiver",
+                "DhikrRingWidgetReceiver",
+                "VerseCardWidgetReceiver",
+                "HijriCardWidgetReceiver",
+                "QiblaCardWidgetReceiver",
+                "ScholarCardWidgetReceiver"
             ),
             receivers.toSet()
         )

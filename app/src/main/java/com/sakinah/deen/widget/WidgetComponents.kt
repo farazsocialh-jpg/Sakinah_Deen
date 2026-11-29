@@ -368,12 +368,12 @@ data class WidgetCatalogEntry(
 /** Every widget instance, used by the style picker and the app-wide refresh. */
 object WidgetCatalog {
     val entries: List<WidgetCatalogEntry> = listOf(
-        WidgetCatalogEntry("Salah Tracker", "SalahTrackerWidgetReceiver", SalahTrackerWidget()),
-        WidgetCatalogEntry("Tasbih Counter", "TasbihWidgetReceiver", TasbihWidget()),
-        WidgetCatalogEntry("Ayah of the Day", "DailyAyahWidgetReceiver", DailyAyahWidget()),
-        WidgetCatalogEntry("Hijri Date", "HijriDateWidgetReceiver", HijriDateWidget()),
-        WidgetCatalogEntry("Qibla Direction", "QiblaWidgetReceiver", QiblaWidget()),
-        WidgetCatalogEntry("Ask ImanCore Scholar", "AiScholarWidgetReceiver", AiScholarWidget())
+        WidgetCatalogEntry("Prayer Pulse", "PrayerPulseWidgetReceiver", PrayerPulseWidget()),
+        WidgetCatalogEntry("Dhikr Ring", "DhikrRingWidgetReceiver", DhikrRingWidget()),
+        WidgetCatalogEntry("Verse Card", "VerseCardWidgetReceiver", VerseCardWidget()),
+        WidgetCatalogEntry("Hijri Card", "HijriCardWidgetReceiver", HijriCardWidget()),
+        WidgetCatalogEntry("Qibla Card", "QiblaCardWidgetReceiver", QiblaCardWidget()),
+        WidgetCatalogEntry("Scholar Card", "ScholarCardWidgetReceiver", ScholarCardWidget())
     )
 
     val widgets: List<GlanceAppWidget> get() = entries.map { it.widget }

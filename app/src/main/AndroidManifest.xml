@@ -128,11 +128,10 @@
         </receiver>
 
         <!-- ImanCore Glance widget suite -->
-        <!-- Today’s Salah Tracker -->
         <receiver
-            android:name=".widget.SalahTrackerWidgetReceiver"
+            android:name=".widget.PrayerPulseWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_salah_tracker_label">
+            android:label="@string/widget_prayer_pulse_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
@@ -140,14 +139,13 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/salah_tracker_widget_info" />
+                android:resource="@xml/prayer_pulse_widget_info" />
         </receiver>
 
-        <!-- Tasbih Counter -->
         <receiver
-            android:name=".widget.TasbihWidgetReceiver"
+            android:name=".widget.DhikrRingWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_tasbih_label">
+            android:label="@string/widget_dhikr_ring_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
@@ -155,14 +153,13 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/tasbih_widget_info" />
+                android:resource="@xml/dhikr_ring_widget_info" />
         </receiver>
 
-        <!-- Ayah of the Day -->
         <receiver
-            android:name=".widget.DailyAyahWidgetReceiver"
+            android:name=".widget.VerseCardWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_daily_ayah_label">
+            android:label="@string/widget_verse_card_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
@@ -170,14 +167,13 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/daily_ayah_widget_info" />
+                android:resource="@xml/verse_card_widget_info" />
         </receiver>
 
-        <!-- Ask ImanCore Scholar -->
         <receiver
-            android:name=".widget.AiScholarWidgetReceiver"
+            android:name=".widget.HijriCardWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_ai_scholar_label">
+            android:label="@string/widget_hijri_card_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
@@ -185,14 +181,13 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/ai_scholar_widget_info" />
+                android:resource="@xml/hijri_card_widget_info" />
         </receiver>
 
-        <!-- Hijri Date -->
         <receiver
-            android:name=".widget.HijriDateWidgetReceiver"
+            android:name=".widget.QiblaCardWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_hijri_date_label">
+            android:label="@string/widget_qibla_card_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
@@ -200,14 +195,13 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/hijri_date_widget_info" />
+                android:resource="@xml/qibla_card_widget_info" />
         </receiver>
 
-        <!-- Qibla Direction -->
         <receiver
-            android:name=".widget.QiblaWidgetReceiver"
+            android:name=".widget.ScholarCardWidgetReceiver"
             android:exported="true"
-            android:label="@string/widget_qibla_label">
+            android:label="@string/widget_scholar_card_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.appwidget.action.APPWIDGET_ENABLE" />
@@ -215,9 +209,8 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/qibla_widget_info" />
+                android:resource="@xml/scholar_card_widget_info" />
         </receiver>
-
 
         <!-- Boot / clock / timezone restoration of exact alarms -->
         <receiver

@@ -22,7 +22,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import com.sakinah.deen.service.NotificationChannels
 import com.sakinah.deen.service.PrayerAlarmScheduler
 import com.sakinah.deen.work.DailyHabitResetWorker
-import com.sakinah.deen.widget.DailyAyahWidget
+import com.sakinah.deen.widget.VerseCardWidget
 import com.sakinah.deen.widget.WidgetPrefsStore
 import com.sakinah.deen.work.KoinWorkerFactory
 import com.sakinah.deen.work.SalahGuideReminderWorker
@@ -60,7 +60,7 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
             applicationScope.launch {
                 runCatching {
                     WidgetPrefsStore.advanceAyahIndex(context)
-                    DailyAyahWidget().updateAll(context)
+                    VerseCardWidget().updateAll(context)
                 }
             }
         }

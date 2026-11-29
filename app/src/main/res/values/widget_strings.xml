@@ -1,35 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string translatable="false" name="widget_config_title">Widget appearance</string>
-    <string translatable="false" name="widget_salah_tracker_label">Today’s Salah Tracker</string>
-    <string translatable="false" name="widget_salah_tracker_description">Tap each prayer to mark it prayed without opening the app.</string>
-    <string translatable="false" name="widget_tasbih_label">Tasbih Counter</string>
-    <string translatable="false" name="widget_tasbih_description">A pocket dhikr counter that remembers where you stopped.</string>
-    <string translatable="false" name="widget_daily_ayah_label">Ayah of the Day</string>
-    <string translatable="false" name="widget_daily_ayah_description">A daily Qur’an verse with its surah and ayah reference.</string>
-    <string translatable="false" name="widget_ai_scholar_label">Ask ImanCore Scholar</string>
-    <string translatable="false" name="widget_ai_scholar_description">A one-tap search bar into the sourced Islamic AI Scholar.</string>
-    <string translatable="false" name="widget_hijri_date_label">Hijri Date</string>
-    <string translatable="false" name="widget_hijri_date_description">Today’s Hijri date, the Gregorian weekday and Sunnah fast badges.</string>
-    <string translatable="false" name="widget_qibla_label">Qibla Direction</string>
-    <string translatable="false" name="widget_qibla_description">Your Qibla bearing and city from the saved location.</string>
-    <!-- Widget picker previews: sample content shown before the widget is placed. -->
-    <string translatable="false" name="widget_preview_salah_eyebrow">TODAY’S SALAH</string>
-    <string translatable="false" name="widget_preview_salah_value">2 / 5</string>
-    <string translatable="false" name="widget_preview_salah_footer">✓ Fajr   ○ Dhuhr   ○ Asr   ○ Maghrib   ○ Isha</string>
-    <string translatable="false" name="widget_preview_tasbih_eyebrow">TASBIH · SUBHANALLAH</string>
-    <string translatable="false" name="widget_preview_tasbih_value">24 / 33</string>
-    <string translatable="false" name="widget_preview_tasbih_footer">+1        ↺ reset</string>
-    <string translatable="false" name="widget_preview_ayah_eyebrow">AYAH OF THE DAY · 2:152</string>
-    <string translatable="false" name="widget_preview_ayah_value">Remember Me and I will remember you</string>
-    <string translatable="false" name="widget_preview_ayah_footer">So remember Me; I will remember you.</string>
-    <string translatable="false" name="widget_preview_scholar_eyebrow">IMANCORE SCHOLAR</string>
-    <string translatable="false" name="widget_preview_scholar_value">Ask a question</string>
-    <string translatable="false" name="widget_preview_scholar_footer">Ask ImanCore Scholar…</string>
-    <string translatable="false" name="widget_preview_hijri_eyebrow">HIJRI DATE</string>
-    <string translatable="false" name="widget_preview_hijri_value">18 Jumada al-Ula 1448 AH</string>
-    <string translatable="false" name="widget_preview_hijri_footer">Wednesday · 19 Nov 2026</string>
-    <string translatable="false" name="widget_preview_qibla_eyebrow">QIBLA</string>
+
+    <string translatable="false" name="widget_prayer_pulse_label">Prayer Pulse</string>
+    <string translatable="false" name="widget_prayer_pulse_description">Next prayer, countdown, and today’s salah progress at a glance.</string>
+    <string translatable="false" name="widget_dhikr_ring_label">Dhikr Ring</string>
+    <string translatable="false" name="widget_dhikr_ring_description">A modern tasbih counter with quick +1 and reset actions.</string>
+    <string translatable="false" name="widget_verse_card_label">Verse Card</string>
+    <string translatable="false" name="widget_verse_card_description">A daily Qur’an verse card with a quick next-ayah action.</string>
+    <string translatable="false" name="widget_hijri_card_label">Hijri Card</string>
+    <string translatable="false" name="widget_hijri_card_description">Today’s Hijri date with upcoming Islamic event context.</string>
+    <string translatable="false" name="widget_qibla_card_label">Qibla Card</string>
+    <string translatable="false" name="widget_qibla_card_description">Your Qibla bearing and quick access to the compass.</string>
+    <string translatable="false" name="widget_scholar_card_label">Scholar Card</string>
+    <string translatable="false" name="widget_scholar_card_description">Quick access to ask ImanCore Scholar from your home screen.</string>
+
+    <string translatable="false" name="widget_preview_prayer_eyebrow">PRAYER PULSE</string>
+    <string translatable="false" name="widget_preview_prayer_value">Asr · 4:32 PM</string>
+    <string translatable="false" name="widget_preview_prayer_footer">Next in 1h 20m · 3/5 completed</string>
+    <string translatable="false" name="widget_preview_dhikr_eyebrow">DHIKR RING</string>
+    <string translatable="false" name="widget_preview_dhikr_value">24 / 33</string>
+    <string translatable="false" name="widget_preview_dhikr_footer">SubhanAllah · tap +1</string>
+    <string translatable="false" name="widget_preview_verse_eyebrow">VERSE CARD · 2:152</string>
+    <string translatable="false" name="widget_preview_verse_value">Remember Me and I will remember you</string>
+    <string translatable="false" name="widget_preview_verse_footer">Surah Al-Baqarah</string>
+    <string translatable="false" name="widget_preview_hijri_eyebrow">HIJRI CARD</string>
+    <string translatable="false" name="widget_preview_hijri_value">18 Jumada al-Ula 1448</string>
+    <string translatable="false" name="widget_preview_hijri_footer">Wed, 19 Nov · next event</string>
+    <string translatable="false" name="widget_preview_qibla_eyebrow">QIBLA CARD</string>
     <string translatable="false" name="widget_preview_qibla_value">252° WSW</string>
-    <string translatable="false" name="widget_preview_qibla_footer">London · Compass</string>
+    <string translatable="false" name="widget_preview_qibla_footer">London · Open Compass</string>
+    <string translatable="false" name="widget_preview_scholar_eyebrow">SCHOLAR CARD</string>
+    <string translatable="false" name="widget_preview_scholar_value">Ask ImanCore Scholar</string>
+    <string translatable="false" name="widget_preview_scholar_footer">Qur’an, Hadith &amp; fiqh grounded</string>
 </resources>
