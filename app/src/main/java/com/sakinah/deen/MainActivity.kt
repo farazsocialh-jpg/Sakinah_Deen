@@ -81,8 +81,7 @@ class MainActivity : ComponentActivity() {
             SakinahTheme(
                 darkTheme = darkTheme,
                 palette = appearanceConfig.palette,
-                // Font scale is Quran-reading scoped; it must never resize the whole app.
-                fontScaleMultiplier = 1f
+                fontScaleMultiplier = appearanceConfig.fontScale.multiplier
             ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     RootNavHost(

@@ -457,11 +457,6 @@
     <string name="wealth_pdf_failed">تعذّر تصدير PDF: %1$s</string>
     <string name="wealth_export_pdf">تصدير PDF</string>
     <string name="wealth_reset">إعادة تعيين</string>
-    <string name="wealth_sadaqah_jar">وعاء الصدقة اليومي الصغير</string>
-    <string name="wealth_sadaqah_goal">الهدف: %1$s %2$d / شهريًا</string>
-    <string name="wealth_sadaqah_collected">تم جمع %1$s</string>
-    <string name="wealth_sadaqah_progress">%1$d%% من هدف الصدقة الشهري</string>
-    <string name="wealth_sadaqah_add">+%1$s</string>
     <string name="travel_saved_location">الموقع المحفوظ</string>
     <string name="travel_current_location">الموقع الحالي</string>
     <string name="travel_home_anchor">مرتكز السكن: %1$s</string>

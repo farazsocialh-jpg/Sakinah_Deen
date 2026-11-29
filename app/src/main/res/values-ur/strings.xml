@@ -457,11 +457,6 @@
     <string name="wealth_pdf_failed">پی ڈی ایف برآمد نہیں ہو سکا: %1$s</string>
     <string name="wealth_export_pdf">پی ڈی ایف برآمد کریں</string>
     <string name="wealth_reset">ری سیٹ</string>
-    <string name="wealth_sadaqah_jar">روزانہ چھوٹا صدقہ جار</string>
-    <string name="wealth_sadaqah_goal">ہدف: %1$s %2$d / ماہ</string>
-    <string name="wealth_sadaqah_collected">%1$s جمع ہوئے</string>
-    <string name="wealth_sadaqah_progress">ماہانہ خیراتی ہدف کا %1$d%%</string>
-    <string name="wealth_sadaqah_add">+%1$s</string>
     <string name="travel_saved_location">محفوظ مقام</string>
     <string name="travel_current_location">موجودہ مقام</string>
     <string name="travel_home_anchor">آبائی مرکز: %1$s</string>

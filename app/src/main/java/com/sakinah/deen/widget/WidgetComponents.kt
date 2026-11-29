@@ -385,8 +385,12 @@ object WidgetCatalog {
 
 /** Repaints every placed widget, e.g. after a location, prayer log or theme change. */
 suspend fun updateAllWidgets(context: Context) {
-    WidgetCatalog.widgets.forEach { widget ->
-        runCatching { widget.updateAll(context) }
+    kotlinx.coroutines.coroutineScope {
+        WidgetCatalog.widgets.map { widget ->
+            kotlinx.coroutines.launch(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching { widget.updateAll(context) }
+            }
+        }.forEach { it.join() }
     }
 }
 

@@ -129,33 +129,6 @@ object ZakatPdfExporter {
 
                     canvas.drawLine(48f, y, 547f, y, dividerPaint)
                     y += 24f
-                    val sadaqahLine = "Monthly Micro-Sadaqah Jar: ${money(state.sadaqahJarCollected)} / ${money(state.sadaqahGoal)}"
-                    val maxWidth = 499f
-                    if (bodyPaint.measureText(sadaqahLine) <= maxWidth) {
-                        canvas.drawText(sadaqahLine, 48f, y, bodyPaint)
-                    } else {
-                        // Wrap onto two lines to avoid clipping.
-                        val words = sadaqahLine.split(" ")
-                        val first = StringBuilder()
-                        val second = StringBuilder()
-                        var onFirst = true
-                        for (word in words) {
-                            val target = if (onFirst) first else second
-                            val candidate = if (target.isEmpty()) word else "$target $word"
-                            val paintMeasure = bodyPaint.measureText(candidate)
-                            if (onFirst && paintMeasure > maxWidth && first.isNotEmpty()) {
-                                onFirst = false
-                                second.append(word)
-                            } else {
-                                if (target.isNotEmpty()) target.append(' ')
-                                target.append(word)
-                            }
-                        }
-                        canvas.drawText(first.toString(), 48f, y, bodyPaint)
-                        y += 18f
-                        canvas.drawText(second.toString(), 48f, y, bodyPaint)
-                    }
-
                     document.finishPage(page)
                     FileOutputStream(file).use { out -> document.writeTo(out) }
                 } finally {

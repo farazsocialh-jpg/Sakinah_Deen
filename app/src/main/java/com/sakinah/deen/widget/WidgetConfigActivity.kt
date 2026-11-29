@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,12 +73,10 @@ class WidgetConfigActivity : ComponentActivity() {
         }
 
         setContent {
-            val appearance = remember {
-                // A cold start can hit a locked Keystore or unreadable prefs; fall back to defaults
-                // instead of crashing the config screen the user just tapped.
-                runCatching { AppearancePreferences(this@WidgetConfigActivity).config.value }
-                    .getOrDefault(UserAppearanceConfig())
-            }
+            val appearancePrefs = remember { AppearancePreferences(this@WidgetConfigActivity) }
+            val appearance by appearancePrefs.config.collectAsState(
+                initial = appearancePrefs.config.value
+            )
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (appearance.themeMode) {
                 ThemeMode.DARK -> true

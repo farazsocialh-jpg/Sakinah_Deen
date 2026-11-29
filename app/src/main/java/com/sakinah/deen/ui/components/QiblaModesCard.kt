@@ -231,13 +231,10 @@ fun QiblaModesCard(
         enabled = mode == QiblaMode.COMPASS || mode == QiblaMode.MAP
     )
 
-    // A cone is only drawn after a real, trustworthy compass sample. The zero-initialised
-    // azimuth must never be rendered as a facing direction before the first reading arrives.
+    // Show facing direction whenever we have a real compass reading. If quality is poor,
+    // the cone still helps orientation; the compass panel surfaces calibration/tilt issues.
     val mapFacingAzimuth = sensorState
-        .takeIf {
-            it.hasReading && it.hasSensor && !it.needsCalibration &&
-                !it.isMagneticInterference && it.tiltDeg <= QIBLA_TILT_THRESHOLD_DEG
-        }
+        .takeIf { it.hasReading && it.hasSensor }
         ?.trueNorthAzimuth
 
     val status = QiblaStatus(
@@ -776,12 +773,17 @@ private fun QiblaMapBaseLayer(
                     .matchParentSize()
                     .semantics {
                         contentDescription =
-                            "North-up street map showing Qibla bearing ${qiblaBearing.roundToInt()} degrees from true north"
+                            if (facingAzimuthDeg != null) {
+                                "Heading-up street map showing Qibla bearing ${qiblaBearing.roundToInt()} degrees and your facing direction"
+                            } else {
+                                "North-up street map showing Qibla bearing ${qiblaBearing.roundToInt()} degrees from true north"
+                            }
                     }
             ) {
                 val width = size.width
                 val height = size.height
                 val centre = Offset(width / 2f, height / 2f)
+                rotate(degrees = -(facingAzimuthDeg ?: 0f), pivot = centre) {
 
                 // Immediate placeholder / offline fallback: the original drawn grid.
                 for (index in 1..5) {
@@ -915,6 +917,7 @@ private fun QiblaMapBaseLayer(
                     end = Offset(centre.x, centre.y - radius - 8f),
                     strokeWidth = 2f
                 )
+                }
             }
 
             // Bearing pill with a translucent Material surface, readable on light or dark tiles.
@@ -935,6 +938,12 @@ private fun QiblaMapBaseLayer(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = if (aligned) SahihGreen else MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = if (facingAzimuthDeg != null) "Heading-up · shows where you're facing" else "North-up · compass facing unavailable",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                     if (failed) {

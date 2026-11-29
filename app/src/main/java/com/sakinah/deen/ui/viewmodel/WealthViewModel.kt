@@ -65,7 +65,6 @@ sealed class WealthUiIntent {
     data class UpdateTradeInventory(val amount: Float) : WealthUiIntent()
     data class UpdateStocksValue(val amount: Float) : WealthUiIntent()
     data class UpdateDebts(val amount: Float) : WealthUiIntent()
-    data class AddMicroSadaqah(val amount: Float, val note: String? = null) : WealthUiIntent()
     data object RefreshNisabRates : WealthUiIntent()
     data object ResetBalances : WealthUiIntent()
 
@@ -308,9 +307,6 @@ class WealthViewModel(
                 _uiState.update { it.copy(shortTermDebts = intent.amount.coerceAtLeast(0f)) }
                 recalculateZakat()
                 persistBalances()
-            }
-            is WealthUiIntent.AddMicroSadaqah -> {
-                addMicroSadaqah(intent.amount, intent.note)
             }
             is WealthUiIntent.RefreshNisabRates -> refreshNisabRates()
             is WealthUiIntent.ResetBalances -> {
