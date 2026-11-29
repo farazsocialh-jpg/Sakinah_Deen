@@ -37,6 +37,10 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.sakinah.deen.MainActivity
 import com.sakinah.deen.ui.theme.UserAppearanceConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 /**
  * The four responsive buckets every widget declares. A widget is composed for the bucket
@@ -385,12 +389,12 @@ object WidgetCatalog {
 
 /** Repaints every placed widget, e.g. after a location, prayer log or theme change. */
 suspend fun updateAllWidgets(context: Context) {
-    kotlinx.coroutines.coroutineScope {
+    coroutineScope {
         WidgetCatalog.widgets.map { widget ->
-            kotlinx.coroutines.launch(kotlinx.coroutines.Dispatchers.Default) {
+            async(Dispatchers.Default) {
                 runCatching { widget.updateAll(context) }
             }
-        }.forEach { it.join() }
+        }.awaitAll()
     }
 }
 
