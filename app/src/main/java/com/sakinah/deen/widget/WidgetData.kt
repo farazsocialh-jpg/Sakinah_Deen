@@ -604,17 +604,38 @@ fun curatedAyahFor(index: Int): DailyAyah =
     CURATED_AYAHS[Math.floorMod(index, CURATED_AYAHS.size)]
 
 /**
- * The verse at [index] in the curated rotation, with its Uthmani text when the bundled
- * Qur'an database has been seeded. The translation always comes from the curated list.
+ * Sequential Quran verse for the Verse Card widget. Starts at Al-Fatiha 1:1 (Bismillah)
+ * and advances through the entire Quran in order, wrapping at the end.
  */
 suspend fun loadDailyAyah(context: Context, index: Int): DailyAyah {
-    val curated = curatedAyahFor(index)
-    val parts = curated.reference.split(':')
-    val surah = parts.firstOrNull()?.toIntOrNull() ?: return curated
-    val ayah = parts.getOrNull(1)?.toIntOrNull() ?: return curated
-    val dao = quranDao(context) ?: return curated
-    val row = runCatching { dao.getAyah(surah, ayah) }.getOrNull() ?: return curated
-    return curated.copy(arabic = row.textUthmani)
+    val dao = quranDao(context)
+    if (dao != null) {
+        val total = runCatching { dao.countAllAyahs() }.getOrDefault(0)
+        if (total > 0) {
+            val offset = Math.floorMod(index, total)
+            val row = runCatching { dao.getAyahByOffset(offset) }.getOrNull()
+            if (row != null) {
+                val surahName = row.surahNameEnglish?.takeIf { it.isNotBlank() }
+                    ?: "Surah ${row.surahNumber}"
+                return DailyAyah(
+                    reference = "${row.surahNumber}:${row.ayahNumber}",
+                    surahName = surahName,
+                    translation = row.translation?.takeIf { it.isNotBlank() }
+                        ?: "Tap to read this ayah in the Quran.",
+                    arabic = row.textUthmani
+                )
+            }
+        }
+    }
+    // Fallback when Quran DB is unavailable: start from Bismillah then curated rotation.
+    if (index <= 0) {
+        return DailyAyah(
+            reference = "1:1",
+            surahName = "Al-Fatihah",
+            translation = "In the name of Allah, the Entirely Merciful, the Especially Merciful."
+        )
+    }
+    return curatedAyahFor(index - 1)
 }
 
 // ---------------------------------------------------------------------------

@@ -193,6 +193,9 @@ interface QuranDao {
     @Query("SELECT * FROM quran_ayahs WHERE surahNumber = :surahNumber AND ayahNumber = :ayahNumber LIMIT 1")
     suspend fun getAyah(surahNumber: Int, ayahNumber: Int): QuranAyahEntity?
 
+    @Query("SELECT * FROM quran_ayahs ORDER BY surahNumber ASC, ayahNumber ASC LIMIT 1 OFFSET :offset")
+    suspend fun getAyahByOffset(offset: Int): QuranAyahEntity?
+
     @Query("SELECT COUNT(*) FROM quran_ayahs WHERE surahNumber = :surahNumber")
     suspend fun countAyahs(surahNumber: Int): Int
 
