@@ -892,7 +892,7 @@ private fun HeroZone(
                 0 -> {
                     SakinahAnimatedLogo(onAssembled = onAssembled)
                     Text(
-                        text = "Sakinah",
+                        text = stringResource(R.string.app_name),
                         fontFamily = FontFamily.Serif,
                         fontSize = 30.sp,
                         fontWeight = FontWeight.Bold,

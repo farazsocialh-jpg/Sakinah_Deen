@@ -65,7 +65,7 @@ fun WelcomeSplashScreen(
         ) {
             SakinahAnimatedLogo(onAssembled = { greetingVisible = true })
             Text(
-                text = "Sakinah",
+                text = stringResource(R.string.app_name),
                 fontFamily = FontFamily.Serif,
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
