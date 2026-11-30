@@ -81,6 +81,7 @@ import com.sakinah.deen.ui.screens.SettingsScreen
 import com.sakinah.deen.ui.screens.ToolsHubScreen
 import com.sakinah.deen.ui.screens.TravelScreen
 import com.sakinah.deen.ui.screens.VisualSalahGuideScreen
+import com.sakinah.deen.ui.screens.WelcomeSplashScreen
 import com.sakinah.deen.ui.screens.WealthScreen
 import com.sakinah.deen.ui.theme.ThemeMode as UiThemeMode
 import com.sakinah.deen.ui.theme.UserObjective
@@ -133,7 +134,10 @@ private fun startScreenForObjective(objective: UserObjective): SakinahScreen =
 fun RootNavHost(
     /** Screen requested by an incoming Intent extra (e.g. "travel" from the car prompt). */
     navigateToExtra: String? = null,
-    onNavigateToExtraHandled: () -> Unit = {}
+    onNavigateToExtraHandled: () -> Unit = {},
+    /** Exact ayah requested by the Verse Card widget. */
+    requestedQuranAyah: Pair<Int, Int>? = null,
+    onQuranAyahHandled: () -> Unit = {}
 ) {
     val koinStarted = remember { GlobalContext.getOrNull() != null }
     val context = LocalContext.current
@@ -158,6 +162,14 @@ fun RootNavHost(
 
     var rerunOnboarding by rememberSaveable { mutableStateOf(false) }
     val showOnboarding = !appearanceConfig.onboardingCompleted || rerunOnboarding
+    // First-run users already see the animation in the onboarding welcome step. Everyone else
+    // gets a standalone splash on each fresh launch, before the main app is composed.
+    var showWelcomeSplash by rememberSaveable { mutableStateOf(!showOnboarding) }
+
+    if (showWelcomeSplash && !showOnboarding) {
+        WelcomeSplashScreen(onFinished = { showWelcomeSplash = false })
+        return
+    }
 
     var currentScreen by rememberSaveable {
         mutableStateOf(startScreenForObjective(appearanceConfig.objective))
@@ -301,6 +313,15 @@ fun RootNavHost(
         }
         if (destination != null) navigateTo(destination)
         onNavigateToExtraHandled()
+    }
+
+    LaunchedEffect(requestedQuranAyah) {
+        val target = requestedQuranAyah ?: return@LaunchedEffect
+        targetSurahNumber = target.first.coerceIn(1, 114)
+        targetAyahNumber = target.second.coerceAtLeast(1)
+        quranDeepLinkNonce++
+        navigateTo(SakinahScreen.Quran)
+        onQuranAyahHandled()
     }
 
     val startScreen = startScreenForObjective(appearanceConfig.objective)

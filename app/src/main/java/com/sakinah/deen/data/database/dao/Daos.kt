@@ -200,6 +200,13 @@ interface QuranDao {
     @Query("SELECT COUNT(*) FROM quran_ayahs")
     suspend fun countAllAyahs(): Int
 
+    /**
+     * Canonical Quran-order ayah at a zero-based offset. Used by the home-screen verse
+     * widget so its cursor can wrap from the final verse back to Al-Fatihah 1:1.
+     */
+    @Query("SELECT * FROM quran_ayahs ORDER BY surahNumber ASC, ayahNumber ASC LIMIT 1 OFFSET :offset")
+    suspend fun ayahAtOffset(offset: Int): QuranAyahEntity?
+
     /** Surahs with at least one cached ayah; the banner compares this with 114. */
     @Query("SELECT COUNT(DISTINCT surahNumber) FROM quran_ayahs")
     suspend fun countSurahsWithAyahs(): Int
@@ -209,6 +216,13 @@ interface QuranDao {
 
     @Query("SELECT COUNT(*) FROM quran_translations WHERE surahNumber = :surahNumber AND translationId = :translationId")
     suspend fun countTranslations(surahNumber: Int, translationId: Int): Int
+
+    @Query(
+        "SELECT translation FROM quran_translations " +
+            "WHERE surahNumber = :surahNumber AND ayahNumber = :ayahNumber AND translationId = :translationId " +
+            "LIMIT 1"
+    )
+    suspend fun translationText(surahNumber: Int, ayahNumber: Int, translationId: Int): String?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertTranslations(translations: List<QuranTranslationEntity>)

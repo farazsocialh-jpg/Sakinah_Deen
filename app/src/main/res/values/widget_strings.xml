@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_loading">Loading...</string>
+    <string name="widget_verse_label">Verse Card</string>
+    <string name="widget_verse_description">One ayah from the Quran, advancing on each unlock.</string>
+    <string name="widget_prayer_label">Prayer Pulse</string>
+    <string name="widget_prayer_description">The next prayer time and a live countdown.</string>
+    <string name="widget_hijri_label">Hijri Card</string>
+    <string name="widget_hijri_description">Today\'s Hijri and Gregorian dates.</string>
+</resources>

@@ -79,6 +79,14 @@ class FakeQuranDao : QuranDao {
 
     override suspend fun countAllAyahs(): Int = ayahs.size
 
+    override suspend fun ayahAtOffset(offset: Int): QuranAyahEntity? =
+        ayahs.values
+            .sortedWith(compareBy({ it.surahNumber }, { it.ayahNumber }))
+            .getOrNull(offset)
+
+    override suspend fun translationText(surahNumber: Int, ayahNumber: Int, translationId: Int): String? =
+        translations[Triple(surahNumber, ayahNumber, translationId)]?.translation
+
     override suspend fun countSurahsWithAyahs(): Int =
         ayahs.values.map { it.surahNumber }.distinct().size
 

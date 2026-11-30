@@ -26,11 +26,15 @@ import com.sakinah.deen.ui.rememberInject
 import com.sakinah.deen.ui.theme.SakinahTheme
 import com.sakinah.deen.util.enableTapjackingProtection
 import com.sakinah.deen.ui.theme.ThemeMode
+import com.sakinah.deen.widget.core.WidgetTriggers
 
 class MainActivity : ComponentActivity() {
 
     /** Screen requested by a notification tap (e.g. the car handshake's Travel prompt). */
     private val pendingNavigation = mutableStateOf<String?>(null)
+
+    /** Exact ayah requested by the Verse Card; takes priority over a generic route. */
+    private val pendingQuranAyah = mutableStateOf<Pair<Int, Int>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -45,7 +49,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // An overlay must not be able to aim a tap at a destructive or financial control.
         enableTapjackingProtection()
-        pendingNavigation.value = navigationTarget(intent)
+        applyIntent(intent)
         setContent {
             val appearancePrefs = rememberInject<AppearancePreferences>()
             val appearanceConfig by appearancePrefs.effectiveConfig.collectAsStateWithLifecycle()
@@ -79,7 +83,9 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     RootNavHost(
                         navigateToExtra = pendingNavigation.value,
-                        onNavigateToExtraHandled = { pendingNavigation.value = null }
+                        onNavigateToExtraHandled = { pendingNavigation.value = null },
+                        requestedQuranAyah = pendingQuranAyah.value,
+                        onQuranAyahHandled = { pendingQuranAyah.value = null }
                     )
                 }
             }
@@ -89,7 +95,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        pendingNavigation.value = navigationTarget(intent)
+        applyIntent(intent)
         // Only an explicit stop-Adhan action/extra may interrupt playback.
         val stopRequested = intent.action == AdhanPlaybackService.ACTION_STOP_ADHAN ||
             intent.getBooleanExtra("stop_adhan", false)
@@ -106,6 +112,29 @@ class MainActivity : ComponentActivity() {
             ?: intent?.getStringExtra(CarBluetoothReceiver.EXTRA_NAVIGATE_TO)
             ?: return null
         return requested.takeIf { it in ALLOWED_NOTIFICATION_ROUTES }
+    }
+
+    /** Two states from one Intent would double-navigate; the exact ayah wins. */
+    private fun applyIntent(intent: Intent?) {
+        val ayah = quranAyahTarget(intent)
+        pendingQuranAyah.value = ayah
+        pendingNavigation.value = if (ayah == null) navigationTarget(intent) else null
+    }
+
+    private fun quranAyahTarget(intent: Intent?): Pair<Int, Int>? {
+        val route = intent?.getStringExtra("route")
+            ?: intent?.getStringExtra(CarBluetoothReceiver.EXTRA_NAVIGATE_TO)
+            ?: return null
+        if (route != "quran") return null
+        val surah = intent?.getIntExtra("surah_number", 0) ?: 0
+        val ayah = intent?.getIntExtra("ayah_number", 0) ?: 0
+        return if (surah > 0 && ayah > 0) surah to ayah else null
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // ACTION_USER_PRESENT receivers die with the process; re-arm whenever we are alive.
+        WidgetTriggers.ensureReceivers(applicationContext)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {

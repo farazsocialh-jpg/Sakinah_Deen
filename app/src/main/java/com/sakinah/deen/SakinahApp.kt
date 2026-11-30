@@ -19,6 +19,9 @@ import com.sakinah.deen.service.PrayerAlarmScheduler
 import com.sakinah.deen.work.DailyHabitResetWorker
 import com.sakinah.deen.work.KoinWorkerFactory
 import com.sakinah.deen.work.SalahGuideReminderWorker
+import com.sakinah.deen.work.WidgetTimeRefreshWorker
+import com.sakinah.deen.widget.core.WidgetRefresh
+import com.sakinah.deen.widget.core.WidgetTriggers
 import java.time.Duration
 import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
@@ -77,7 +80,12 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
 
         // Seed the bundled Quran/hadith/adhkar content before the first screen query so a
         // fresh install works in airplane mode. Data reads wait on this (bounded).
-        applicationScope.launch(Dispatchers.IO) { contentSeeder.start() }
+        applicationScope.launch(Dispatchers.IO) {
+            runCatching { contentSeeder.start() }
+            // Paint widgets after seeding so a cold launch never leaves a blank Verse Card.
+            WidgetRefresh.verse(this@SakinahApp)
+            WidgetRefresh.timeSensitive(this@SakinahApp)
+        }
 
         // Open the encrypted database off the main thread so cold start never blocks the UI.
         // getInstance caches the instance; subsequent callers reuse it.
@@ -87,6 +95,9 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
         }
 
         NotificationChannels.createChannels(this)
+
+        // Widget unlock/time receivers are process-scoped; re-arm on every cold start.
+        WidgetTriggers.ensureReceivers(this)
 
         // Subscribe this device to the daily reminders topic so server-side pushes reach it.
         applicationScope.launch(Dispatchers.IO) {
@@ -98,6 +109,7 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
         applicationScope.launch(Dispatchers.IO) {
             scheduleDailyHabitReset()
             scheduleSalahGuideReminder()
+            WidgetTimeRefreshWorker.schedule(this@SakinahApp)
 
             // Restore exact alarms on cold start only for a location the user actually saved.
             // Never arm reminders for a bootstrap/default city before onboarding.
