@@ -195,7 +195,7 @@ object BatteryOptimizationGuidance {
         val oem = oemLabel()
         val batteryActive = isBatteryOptimizationActive(context)
         return when {
-            oem != null -> "$oem device detected: set Battery usage to \"Unrestricted\" and allow auto-start for Sakinah so Doze and the OEM power manager cannot delay Fajr."
+            oem != null -> "$oem device detected: set Battery usage to \"Unrestricted\" and allow auto-start for Tazkiyah so Doze and the OEM power manager cannot delay Fajr."
             batteryActive -> "Battery optimisation is on. Allow unrestricted battery use so Doze cannot delay reminders."
             else -> "Battery optimisation is off. Some OEM power managers can still restrict background apps; check your device's battery settings if Fajr is late."
         }

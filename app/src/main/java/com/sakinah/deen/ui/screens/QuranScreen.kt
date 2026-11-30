@@ -496,7 +496,7 @@ fun QuranScreen(
     val copyActionAyah: () -> Unit = {
         ayahShareBody?.let { body ->
             scope.launch {
-                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Sakinah Deen", body)))
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Tazkiyah", body)))
             }
         }
     }

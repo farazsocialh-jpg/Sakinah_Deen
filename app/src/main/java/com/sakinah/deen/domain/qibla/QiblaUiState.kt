@@ -104,7 +104,7 @@ sealed interface QiblaUiState {
     }
 
     data object PermissionPermanentlyDenied : QiblaUiState {
-        override val message = "Location is blocked. Enable it for ImanCore in Android Settings."
+        override val message = "Location is blocked. Enable it for Tazkiyah in Android Settings."
         override val action = QiblaAction.OPEN_SETTINGS
         override val isLocationRelated = true
     }

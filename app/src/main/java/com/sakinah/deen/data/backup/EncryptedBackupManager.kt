@@ -97,7 +97,7 @@ object EncryptedBackupManager {
                 } while (count > 0)
                 buffer.toByteArray()
             } ?: error("Could not open input stream")
-            if (!bytes.startsWith(MAGIC.toByteArray(Charsets.US_ASCII))) error("Not a Sakinah backup file")
+            if (!bytes.startsWith(MAGIC.toByteArray(Charsets.US_ASCII))) error("Not a Tazkiyah backup file")
             val encrypted = bytes.copyOfRange(MAGIC.length, bytes.size)
             val decrypted = decrypt(encrypted, passphrase)
             val envelope = json.decodeFromString<BackupEnvelope>(decrypted.toString(Charsets.UTF_8))

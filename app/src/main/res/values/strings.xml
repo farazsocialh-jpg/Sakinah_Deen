@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ImanCore</string>
+    <string name="app_name">Tazkiyah</string>
 
     <!-- Navigation -->
     <string name="nav_salah">Salah</string>
@@ -176,7 +176,7 @@
     <string name="info_privacy_recovery">A previous database could not be opened on this device and was kept as a recovery copy: %1$s. Export it before starting fresh if you need the old records.</string>
     <string name="info_privacy_open_full">Open Full Privacy Policy</string>
     <string name="info_privacy_no_browser">No browser app found to open https://insightsltd.com/privacy</string>
-    <string name="info_about_title">About ImanCore</string>
+    <string name="info_about_title">About Tazkiyah</string>
     <string name="info_about_version">Version %1$s (%2$d)</string>
     <string name="info_back_cd">Back</string>
     <string name="info_close">Close</string>
@@ -215,7 +215,7 @@
     <string name="tools_data_sources_subtitle">AlAdhan, Quran.com v4, Hadith CDN &amp; offline seeds</string>
     <string name="tools_privacy_title">Privacy &amp; Terms</string>
     <string name="tools_privacy_subtitle">On-device encryption &amp; permissions disclosure</string>
-    <string name="tools_about_title">About ImanCore</string>
+    <string name="tools_about_title">About Tazkiyah</string>
     <string name="tools_about_subtitle">Version &amp; build details</string>
     <string name="tools_whats_new_dialog">What\'s new</string>
     <string name="tools_whats_new_1">Salah times now follow your real location, timezone and high-latitude rule.</string>
@@ -292,7 +292,7 @@
     <string name="salah_select_location_title">Select Prayer Location</string>
     <string name="salah_select_location_subtitle">Choose a city or switch back to device GPS.</string>
     <string name="salah_location_permission_title">Location permission needed</string>
-    <string name="salah_location_permission_body">Device GPS is blocked. Enable Location for ImanCore in Android Settings, then tap Use Device GPS again.</string>
+    <string name="salah_location_permission_body">Device GPS is blocked. Enable Location for Tazkiyah in Android Settings, then tap Use Device GPS again.</string>
     <string name="salah_open_settings">Open Settings</string>
     <string name="salah_close_cd">Close</string>
     <string name="salah_qadha_title">Qadha al-Umri Ledger</string>
@@ -578,7 +578,7 @@
 
 
     <!-- Personalized onboarding -->
-    <string name="onboarding_brand">ImanCore</string>
+    <string name="onboarding_brand">Tazkiyah</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_welcome_greeting">Assalamu Alaikum</string>
@@ -589,7 +589,7 @@
     <string name="onboarding_privacy_microcopy">Everything stays private on your phone.</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_welcome_salam">As-salamu alaykum</string>
-    <string name="onboarding_welcome_headline">Welcome to Sakinah. What should we call you?</string>
+    <string name="onboarding_welcome_headline">Welcome to Tazkiyah. What should we call you?</string>
     <string name="onboarding_location_title">Set your prayer location</string>
     <string name="onboarding_location_privacy">Your location stays on this device. It is used only for Salah times and Qibla.</string>
     <string name="onboarding_location_allow">Allow Location</string>
@@ -605,7 +605,7 @@
     <string name="onboarding_reminders">Remind me for Salah</string>
     <string name="onboarding_reminders_detail">A gentle Azaan alert at prayer time.</string>
     <string name="onboarding_enable_reminders">Enable Reminders &amp; Start</string>
-    <string name="onboarding_enter_app">Enter Sakinah</string>
+    <string name="onboarding_enter_app">Enter Tazkiyah</string>
     <string name="onboarding_journey_greeting_named">Nice to meet you, %1$s — what brings you here?</string>
     <string name="onboarding_journey_greeting">What brings you here?</string>
     <string name="onboarding_journey_subtitle">No rush — you can explore everything anytime.</string>
@@ -648,5 +648,5 @@
     <string name="onboarding_perm_allowed">Allowed</string>
     <string name="onboarding_perm_allow">Allow</string>
     <string name="onboarding_no_ads">No ads, no account needed.</string>
-    <string name="onboarding_open_app">Open ImanCore</string>
+    <string name="onboarding_open_app">Open Tazkiyah</string>
 </resources>

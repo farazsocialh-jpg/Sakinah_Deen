@@ -371,9 +371,10 @@ fun RootNavHost(
     val hadithLabel = stringResource(R.string.nav_hadith)
     val scholarLabel = stringResource(R.string.nav_scholar)
     val toolsLabel = stringResource(R.string.nav_tools)
+    val appLabel = stringResource(R.string.app_name)
 
     val topBarTitle = when (currentScreen) {
-        SakinahScreen.DailySalah -> "ImanCore"
+        SakinahScreen.DailySalah -> appLabel
         SakinahScreen.Quran -> quranLabel
         SakinahScreen.Hadith -> hadithLabel
         SakinahScreen.AiScholar -> "Islamic AI Scholar"
@@ -392,9 +393,9 @@ fun RootNavHost(
         SakinahScreen.DataSources -> "Islamic Data Sources"
         SakinahScreen.Help -> "Help & Feedback"
         SakinahScreen.Privacy -> "Privacy & Terms"
-        SakinahScreen.About -> "About ImanCore"
+        SakinahScreen.About -> stringResource(R.string.info_about_title)
         SakinahScreen.NotificationSettings -> "Prayer Notifications"
-        SakinahScreen.Onboarding -> "Welcome to ImanCore"
+        SakinahScreen.Onboarding -> "Welcome to $appLabel"
     }
 
     val showsRootTopBar = currentScreen.showTopBar

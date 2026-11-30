@@ -242,7 +242,7 @@
     <string name="hadith_cover_cd">حدیث مجموعہ کا سرورق: %1$s</string>
     <string name="hadith_compiled_by">مرتب کردہ: %1$s</string>
     <string name="salah_exact_alarm_warning">نماز کے درست وقت کے الارم کی اجازت نہیں ہے، اس لیے یاد دہانیوں میں تاخیر ہو سکتی ہے۔ درست الارم کی اجازت دینے کے لیے یہاں ٹیپ کریں۔</string>
-    <string name="app_name">ImanCore</string>
+    <string name="app_name">Tazkiyah</string>
     <string name="profile_title">پروفائل اور اکاؤنٹ</string>
     <string name="profile_your_account">آپ کا اکاؤنٹ</string>
     <string name="profile_email_tied">ای میل آپ کے سائن اِن طریقے سے منسلک ہے۔</string>
@@ -298,7 +298,7 @@
     <string name="info_privacy_recovery">اس ڈیوائس پر پچھلی ڈیٹا بیس نہیں کھل سکی اور اسے ریکوری کاپی کے طور پر رکھا گیا: %1$s۔ پرانے ریکارڈ درکار ہوں تو نئے سرے سے شروع کرنے سے پہلے اسے برآمد کریں۔</string>
     <string name="info_privacy_open_full">مکمل پرائیویسی پالیسی کھولیں</string>
     <string name="info_privacy_no_browser">https://insightsltd.com/privacy کھولنے کے لیے کوئی براؤزر ایپ نہیں ملی</string>
-    <string name="info_about_title">ImanCore کے بارے میں</string>
+    <string name="info_about_title">Tazkiyah کے بارے میں</string>
     <string name="info_about_version">ورژن %1$s (%2$d)</string>
     <string name="info_back_cd">واپس</string>
     <string name="info_close">بند کریں</string>
@@ -336,7 +336,7 @@
     <string name="tools_data_sources_subtitle">AlAdhan، Quran.com v4، حدیث CDN اور آف لائن ڈیٹا</string>
     <string name="tools_privacy_title">پرائیویسی اور شرائط</string>
     <string name="tools_privacy_subtitle">ڈیوائس پر انکرپشن اور اجازتوں کی تفصیل</string>
-    <string name="tools_about_title">ImanCore کے بارے میں</string>
+    <string name="tools_about_title">Tazkiyah کے بارے میں</string>
     <string name="tools_about_subtitle">ورژن اور بلڈ کی تفصیلات</string>
     <string name="tools_whats_new_dialog">نیا کیا ہے</string>
     <string name="tools_whats_new_1">نماز کے اوقات اب آپ کے حقیقی مقام، ٹائم زون اور بلند عرض بلد کے قاعدے کی پیروی کرتے ہیں۔</string>
@@ -406,7 +406,7 @@
     <string name="salah_select_location_title">نماز کا مقام منتخب کریں</string>
     <string name="salah_select_location_subtitle">شہر منتخب کریں یا ڈیوائس کے GPS پر واپس جائیں۔</string>
     <string name="salah_location_permission_title">مقام کی اجازت درکار ہے</string>
-    <string name="salah_location_permission_body">ڈیوائس کا GPS بلاک ہے۔ Android کی ترتیبات میں ImanCore کے لیے مقام فعال کریں، پھر ڈیوائس GPS استعمال کریں پر دوبارہ ٹیپ کریں۔</string>
+    <string name="salah_location_permission_body">ڈیوائس کا GPS بلاک ہے۔ Android کی ترتیبات میں Tazkiyah کے لیے مقام فعال کریں، پھر ڈیوائس GPS استعمال کریں پر دوبارہ ٹیپ کریں۔</string>
     <string name="salah_open_settings">ترتیبات کھولیں</string>
     <string name="salah_close_cd">بند کریں</string>
     <string name="salah_qadha_title">قضا العمری کا ریکارڈ</string>
@@ -555,7 +555,7 @@
 
 
     <!-- Personalized onboarding -->
-    <string name="onboarding_brand">ImanCore</string>
+    <string name="onboarding_brand">Tazkiyah</string>
     <string name="onboarding_skip">چھوڑیں</string>
     <string name="onboarding_back">واپس</string>
     <string name="onboarding_welcome_greeting">السلام علیکم</string>
@@ -625,5 +625,5 @@
     <string name="onboarding_perm_allowed">اجازت شدہ</string>
     <string name="onboarding_perm_allow">اجازت دیں</string>
     <string name="onboarding_no_ads">نہ اشتہارات، نہ اکاؤنٹ کی ضرورت۔</string>
-    <string name="onboarding_open_app">ImanCore کھولیں</string>
+    <string name="onboarding_open_app">Tazkiyah کھولیں</string>
 </resources>

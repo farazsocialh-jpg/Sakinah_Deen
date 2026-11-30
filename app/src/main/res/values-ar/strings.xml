@@ -242,7 +242,7 @@
     <string name="hadith_cover_cd">غلاف مجموعة الحديث: %1$s</string>
     <string name="hadith_compiled_by">جمعها %1$s</string>
     <string name="salah_exact_alarm_warning">تنبيهات الصلاة الدقيقة غير مسموح بها، لذا قد تتأخر التذكيرات. انقر للسماح بالتنبيهات الدقيقة.</string>
-    <string name="app_name">ImanCore</string>
+    <string name="app_name">Tazkiyah</string>
     <string name="profile_title">الملف الشخصي والحساب</string>
     <string name="profile_your_account">حسابك</string>
     <string name="profile_email_tied">البريد الإلكتروني مرتبط بطريقة تسجيل الدخول.</string>
@@ -298,7 +298,7 @@
     <string name="info_privacy_recovery">تعذّر فتح قاعدة بيانات سابقة على هذا الجهاز واحتُفظ بها كنسخة استرداد: %1$s. صدّرها قبل البدء من جديد إذا كنت بحاجة إلى السجلات القديمة.</string>
     <string name="info_privacy_open_full">فتح سياسة الخصوصية الكاملة</string>
     <string name="info_privacy_no_browser">لا يوجد تطبيق متصفح لفتح https://insightsltd.com/privacy</string>
-    <string name="info_about_title">حول ImanCore</string>
+    <string name="info_about_title">حول Tazkiyah</string>
     <string name="info_about_version">الإصدار %1$s (%2$d)</string>
     <string name="info_back_cd">رجوع</string>
     <string name="info_close">إغلاق</string>
@@ -336,7 +336,7 @@
     <string name="tools_data_sources_subtitle">AlAdhan وQuran.com v4 وحديث CDN وبذور دون اتصال</string>
     <string name="tools_privacy_title">الخصوصية والشروط</string>
     <string name="tools_privacy_subtitle">التشفير على الجهاز والإفصاح عن الأذونات</string>
-    <string name="tools_about_title">حول ImanCore</string>
+    <string name="tools_about_title">حول Tazkiyah</string>
     <string name="tools_about_subtitle">الإصدار وتفاصيل البناء</string>
     <string name="tools_whats_new_dialog">ما الجديد</string>
     <string name="tools_whats_new_1">أصبحت أوقات الصلاة تتبع موقعك الحقيقي ومنطقتك الزمنية وقاعدة خطوط العرض العالية.</string>
@@ -406,7 +406,7 @@
     <string name="salah_select_location_title">اختر موقع الصلاة</string>
     <string name="salah_select_location_subtitle">اختر مدينة أو ارجع إلى GPS الجهاز.</string>
     <string name="salah_location_permission_title">إذن الموقع مطلوب</string>
-    <string name="salah_location_permission_body">GPS الجهاز محظور. فعّل الموقع لتطبيق ImanCore في إعدادات Android، ثم اضغط استخدام GPS الجهاز مرة أخرى.</string>
+    <string name="salah_location_permission_body">GPS الجهاز محظور. فعّل الموقع لتطبيق Tazkiyah في إعدادات Android، ثم اضغط استخدام GPS الجهاز مرة أخرى.</string>
     <string name="salah_open_settings">فتح الإعدادات</string>
     <string name="salah_close_cd">إغلاق</string>
     <string name="salah_qadha_title">سجل القضاء العمري</string>
@@ -588,7 +588,7 @@
 
 
     <!-- Personalized onboarding -->
-    <string name="onboarding_brand">ImanCore</string>
+    <string name="onboarding_brand">Tazkiyah</string>
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_back">رجوع</string>
     <string name="onboarding_welcome_greeting">السلام عليكم</string>
@@ -658,5 +658,5 @@
     <string name="onboarding_perm_allowed">مسموح</string>
     <string name="onboarding_perm_allow">سماح</string>
     <string name="onboarding_no_ads">لا إعلانات، ولا حاجة إلى حساب.</string>
-    <string name="onboarding_open_app">افتح ImanCore</string>
+    <string name="onboarding_open_app">افتح Tazkiyah</string>
 </resources>

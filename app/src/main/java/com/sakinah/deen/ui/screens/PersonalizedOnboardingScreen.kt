@@ -738,7 +738,7 @@ fun PersonalizedOnboardingScreen(
                     val ctaLabel = when (step) {
                         0 -> "Continue"
                         1, 2, 3, 4, 5, 6 -> "Continue"
-                        else -> "Start Using Sakinah"
+                        else -> "Start Using Tazkiyah"
                     }
                     val showCta = step > 0 || showGreeting
                     AnimatedVisibility(
@@ -1286,7 +1286,7 @@ private fun WelcomeStep(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = "Welcome to Sakinah. What should we call you?",
+                text = "Welcome to Tazkiyah. What should we call you?",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface

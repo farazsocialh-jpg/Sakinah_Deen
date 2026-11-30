@@ -112,7 +112,7 @@ fun HelpScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 TextButton(onClick = {
                     scope.launch {
                         clipboard.setClipEntry(
-                            ClipEntry(ClipData.newPlainText("Sakinah Deen", "support@insightsltd.com"))
+                            ClipEntry(ClipData.newPlainText("Tazkiyah", "support@insightsltd.com"))
                         )
                     }
                     showEmailFallback = false
@@ -232,7 +232,7 @@ private fun SimpleInfoScreen(
 private fun sendFeedbackEmail(context: Context): Boolean {
     val intent = Intent(Intent.ACTION_SENDTO).apply {
         data = "mailto:support@insightsltd.com".toUri()
-        putExtra(Intent.EXTRA_SUBJECT, "ImanCore Feedback v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+        putExtra(Intent.EXTRA_SUBJECT, "Tazkiyah Feedback v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         putExtra(
             Intent.EXTRA_TEXT,
             "Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}\nAndroid: ${android.os.Build.VERSION.RELEASE}"
