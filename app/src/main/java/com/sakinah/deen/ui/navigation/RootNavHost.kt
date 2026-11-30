@@ -132,6 +132,8 @@ private fun startScreenForObjective(objective: UserObjective): SakinahScreen =
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RootNavHost(
+    /** True only when MainActivity was created for a new task (no saved instance state). */
+    freshLaunch: Boolean = false,
     /** Screen requested by an incoming Intent extra (e.g. "travel" from the car prompt). */
     navigateToExtra: String? = null,
     onNavigateToExtraHandled: () -> Unit = {},
@@ -162,12 +164,14 @@ fun RootNavHost(
 
     var rerunOnboarding by rememberSaveable { mutableStateOf(false) }
     val showOnboarding = !appearanceConfig.onboardingCompleted || rerunOnboarding
-    // First-run users already see the animation in the onboarding welcome step. Everyone else
-    // gets a standalone splash on each fresh launch, before the main app is composed.
-    var showWelcomeSplash by rememberSaveable { mutableStateOf(!showOnboarding) }
 
-    if (showWelcomeSplash && !showOnboarding) {
-        WelcomeSplashScreen(onFinished = { showWelcomeSplash = false })
+    // Show the standalone animation only for a genuinely new task. Returning from another app,
+    // rotating, or restoring a killed-but-still-recent task must land exactly where the user
+    // left off. First-run users already see the animation inside onboarding.
+    var splashDismissed by remember { mutableStateOf(false) }
+    val showWelcomeSplash = freshLaunch && !showOnboarding && !splashDismissed
+    if (showWelcomeSplash) {
+        WelcomeSplashScreen(onFinished = { splashDismissed = true })
         return
     }
 

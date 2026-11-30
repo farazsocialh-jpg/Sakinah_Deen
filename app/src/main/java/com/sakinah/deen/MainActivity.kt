@@ -39,6 +39,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // A null state means this is a new task (fresh launch / cleared from recents). Returning
+        // from another app, rotation, or restoring a killed process keeps the task's saved state.
+        val freshLaunch = savedInstanceState == null
         splashScreen.setOnExitAnimationListener { provider ->
             provider.view.animate()
                 .alpha(0f)
@@ -82,6 +85,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     RootNavHost(
+                        freshLaunch = freshLaunch,
                         navigateToExtra = pendingNavigation.value,
                         onNavigateToExtraHandled = { pendingNavigation.value = null },
                         requestedQuranAyah = pendingQuranAyah.value,

@@ -32,9 +32,8 @@ import kotlinx.coroutines.delay
 private const val WELCOME_SPLASH_DURATION_MS = 2_900L
 
 /**
- * Startup-only welcome animation. Shown on every fresh app launch after onboarding is
- * complete, so returning users see the same animated logo that first-run users see in the
- * onboarding welcome step.
+ * Welcome animation for a genuinely fresh task launch after onboarding is complete.
+ * Switching to another app or restoring an existing task skips this screen entirely.
  */
 @Composable
 fun WelcomeSplashScreen(
