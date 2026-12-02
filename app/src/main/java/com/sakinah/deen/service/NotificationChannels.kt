@@ -119,10 +119,20 @@ object NotificationChannels {
         return runCatching { manager.isNotificationPolicyAccessGranted }.getOrDefault(false)
     }
 
+    /** Separate slot for the silent end-of-window nudge, so it never replaces the main card. */
+    const val LATE_PRAYER_NOTIFICATION_ID = 4301
+
     /** Removes the single prayer reminder card (used by Mark as Prayed / swipe dismissal). */
     fun cancelPrayerNotification(context: Context) {
         runCatching {
             NotificationManagerCompat.from(context).cancel(AdhanPlaybackService.NOTIFICATION_ID)
+        }
+    }
+
+    /** Removes the end-of-window nudge card. */
+    fun cancelLatePrayerNotification(context: Context) {
+        runCatching {
+            NotificationManagerCompat.from(context).cancel(LATE_PRAYER_NOTIFICATION_ID)
         }
     }
 

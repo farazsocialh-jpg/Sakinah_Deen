@@ -48,9 +48,6 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     private companion object {
         const val TAG = "PrayerAlarmReceiver"
         const val DEFAULT_WINDOW_MS = 10 * 60_000L
-
-        /** Separate slot so the silent nudge never replaces the main prayer card. */
-        const val LATE_NOTIFICATION_ID = 4301
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -121,9 +118,13 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                     !notificationsAllowed || alertMode == PrayerAlertMode.OFF -> {
                         // Respect a disabled reminder: drop any card still sitting in the shade.
                         NotificationChannels.cancelPrayerNotification(appContext)
+                        NotificationChannels.cancelLatePrayerNotification(appContext)
                     }
 
-                    alreadyCompleted -> NotificationChannels.cancelPrayerNotification(appContext)
+                    alreadyCompleted -> {
+                        NotificationChannels.cancelPrayerNotification(appContext)
+                        NotificationChannels.cancelLatePrayerNotification(appContext)
+                    }
 
                     alertMode == PrayerAlertMode.FULL_AZAAN -> {
                         // Post the high-importance reminder card first, independently of the
@@ -246,7 +247,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             ) != PackageManager.PERMISSION_GRANTED || !canPostNotifications(context)
         ) return
         runCatching {
-            NotificationManagerCompat.from(context).notify(LATE_NOTIFICATION_ID, notification)
+            NotificationManagerCompat.from(context)
+                .notify(NotificationChannels.LATE_PRAYER_NOTIFICATION_ID, notification)
         }.onSuccess {
             // Only a successfully posted notification consumes a rotation slot.
             prefs.lateReminderIndex = index + 1

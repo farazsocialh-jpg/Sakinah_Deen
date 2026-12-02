@@ -117,13 +117,14 @@ object PrayerNotificationFactory {
             requestCode = MUTE_REQUEST_CODE + spec.prayerType.ordinal,
             kind = "mute"
         )
+        val prayerEpochDay = Instant.ofEpochMilli(startMillis).atZone(zone).toLocalDate().toEpochDay()
         val markPrayedIntent = broadcastIntent(
             context = context,
             action = PrayerNotificationActionReceiver.ACTION_MARK_PRAYED,
             prayerType = spec.prayerType,
             requestCode = MARK_PRAYED_REQUEST_CODE + spec.prayerType.ordinal,
             kind = "mark",
-            includeDate = true
+            epochDay = prayerEpochDay
         )
         val dismissIntent = broadcastIntent(
             context = context,
@@ -155,7 +156,8 @@ object PrayerNotificationFactory {
             criticalFajrEnabled = spec.criticalFajrChannel
         )
 
-        return NotificationCompat.Builder(context, channelId)
+        val remainingMillis = (endMillis - now).coerceAtLeast(0L)
+        val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_app)
             .setContentTitle(collapsedTitle)
             .setContentText(spec.bodyOverride ?: windowText)
@@ -177,9 +179,6 @@ object PrayerNotificationFactory {
             .setColorized(false)
             .setWhen(endMillis)
             .setShowWhen(true)
-            // Native countdown in the decorated header: no services, no wake-ups.
-            .setUsesChronometer(true)
-            .setChronometerCountDown(true)
             .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(collapsed)
             .setCustomBigContentView(expanded)
@@ -193,7 +192,22 @@ object PrayerNotificationFactory {
                 actionLabel(context, context.getString(R.string.notif_action_mark_prayed)),
                 markPrayedIntent
             )
-            .build()
+
+        if (remainingMillis > 0L) {
+            // Native countdown in the decorated header: no services, no wake-ups.
+            builder
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setTimeoutAfter(remainingMillis)
+        } else {
+            // Window already ended: show no running countdown and let the card expire.
+            builder
+                .setUsesChronometer(false)
+                .setShowWhen(false)
+                .setTimeoutAfter(1L)
+        }
+
+        return builder.build()
     }
 
     private fun collapsedViews(
@@ -263,9 +277,9 @@ object PrayerNotificationFactory {
         prayerType: PrayerType,
         requestCode: Int,
         kind: String,
-        includeDate: Boolean = false
+        epochDay: Long? = null
     ): PendingIntent {
-        val epochDay = LocalDate.now(
+        val resolvedEpochDay = epochDay ?: LocalDate.now(
             runCatching { AzaanScheduling.activeZoneId(SakinahPreferences(context)) }
                 .getOrDefault(ZoneId.systemDefault())
         ).toEpochDay()
@@ -273,9 +287,9 @@ object PrayerNotificationFactory {
             this.action = action
             // The data URI keeps PendingIntents distinct per prayer and per day, so a stale
             // "Mark as Prayed" can never complete a different prayer or a previous date.
-            data = "sakinah://prayer_action/$kind/${prayerType.name}/${if (includeDate) epochDay else "current"}".toUri()
+            data = "sakinah://prayer_action/$kind/${prayerType.name}/${epochDay?.let { resolvedEpochDay } ?: "current"}".toUri()
             putExtra(PrayerNotificationActionReceiver.EXTRA_PRAYER_TYPE, prayerType.name)
-            putExtra(PrayerNotificationActionReceiver.EXTRA_PRAYER_DATE, epochDay)
+            putExtra(PrayerNotificationActionReceiver.EXTRA_PRAYER_DATE, resolvedEpochDay)
         }
         return PendingIntent.getBroadcast(
             context,
@@ -285,9 +299,7 @@ object PrayerNotificationFactory {
         )
     }
 
-    /** Chronometer counts against elapsedRealtime, so convert the wall-clock end time. */
-    private fun chronometerBase(endMillis: Long, nowMillis: Long): Long =
-        SystemClock.elapsedRealtime() + (endMillis - nowMillis).coerceAtLeast(0L)
+
 
     private fun formatTime(epochMillis: Long, zone: ZoneId): String =
         Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalTime().format(TIME_FORMAT)

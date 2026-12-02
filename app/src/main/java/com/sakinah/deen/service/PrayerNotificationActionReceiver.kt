@@ -52,6 +52,7 @@ class PrayerNotificationActionReceiver : BroadcastReceiver() {
                 // Swiping the card away silences the Azaan as well; nothing is left behind.
                 PrayerAlertSilencer.stopAzaan(appContext)
                 NotificationChannels.cancelPrayerNotification(appContext)
+                NotificationChannels.cancelLatePrayerNotification(appContext)
             }
 
             ACTION_MARK_PRAYED -> {
@@ -61,6 +62,7 @@ class PrayerNotificationActionReceiver : BroadcastReceiver() {
                     Log.w(TAG, "Mark as Prayed without a valid prayer type")
                     PrayerAlertSilencer.stopAzaan(appContext)
                     NotificationChannels.cancelPrayerNotification(appContext)
+                    NotificationChannels.cancelLatePrayerNotification(appContext)
                     return
                 }
                 val epochDay = intent.getLongExtra(EXTRA_PRAYER_DATE, defaultEpochDay(appContext))
@@ -74,6 +76,7 @@ class PrayerNotificationActionReceiver : BroadcastReceiver() {
                     } finally {
                         PrayerAlertSilencer.stopAzaan(appContext)
                         NotificationChannels.cancelPrayerNotification(appContext)
+                        NotificationChannels.cancelLatePrayerNotification(appContext)
                         pendingResult.finish()
                     }
                 }
