@@ -15,8 +15,13 @@ private const val TAG = "VerseStepAction"
 class VerseNextAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         Log.d(TAG, "Next verse tapped")
-        WidgetStateRepository(context).moveVerseCursor(1)
-        WidgetRefresh.verse(context)
+        runCatching {
+            WidgetStateRepository(context).moveVerseCursor(1)
+            VerseCardWidget().update(context, glanceId)
+        }.onFailure {
+            Log.w(TAG, "Next verse action failed", it)
+            runCatching { WidgetRefresh.verse(context) }
+        }
     }
 
     companion object {
@@ -27,8 +32,13 @@ class VerseNextAction : ActionCallback {
 class VersePrevAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         Log.d(TAG, "Previous verse tapped")
-        WidgetStateRepository(context).moveVerseCursor(-1)
-        WidgetRefresh.verse(context)
+        runCatching {
+            WidgetStateRepository(context).moveVerseCursor(-1)
+            VerseCardWidget().update(context, glanceId)
+        }.onFailure {
+            Log.w(TAG, "Previous verse action failed", it)
+            runCatching { WidgetRefresh.verse(context) }
+        }
     }
 
     companion object {
@@ -43,18 +53,23 @@ class VersePrevAction : ActionCallback {
 class VerseMarkReadAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         Log.d(TAG, "Mark verse as read tapped")
-        val repository = WidgetStateRepository(context)
-        val current = loadVerseContent(context, repository.verseCursor())
-        if (current.verseKey.isBlank()) {
-            // No ayah could be resolved (e.g. the DB is not seeded yet). Advancing here
-            // would silently skip a verse without recording it as read.
-            Log.w(TAG, "Mark-as-read skipped: current verse is unavailable")
-            WidgetRefresh.verse(context)
-            return
+        runCatching {
+            val repository = WidgetStateRepository(context)
+            val current = loadVerseContent(context, repository.verseCursor())
+            if (current.verseKey.isBlank()) {
+                // No ayah could be resolved (e.g. the DB is not seeded yet). Advancing here
+                // would silently skip a verse without recording it as read.
+                Log.w(TAG, "Mark-as-read skipped: current verse is unavailable")
+                VerseCardWidget().update(context, glanceId)
+                return
+            }
+            repository.markVerseRead(current.verseKey)
+            repository.moveVerseCursor(1)
+            VerseCardWidget().update(context, glanceId)
+        }.onFailure {
+            Log.w(TAG, "Mark verse as read action failed", it)
+            runCatching { WidgetRefresh.verse(context) }
         }
-        repository.markVerseRead(current.verseKey)
-        repository.moveVerseCursor(1)
-        WidgetRefresh.verse(context)
     }
 
     companion object {

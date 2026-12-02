@@ -120,6 +120,12 @@
 }
 
 # ------------------------------------------------------------------------------
+# 10b. Glance AppWidget action callbacks (resolved by class name at runtime)
+# ------------------------------------------------------------------------------
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { *; }
+-keep class com.sakinah.deen.widget.** { *; }
+
+# ------------------------------------------------------------------------------
 # 11. WebView JavaScript Bridge (@JavascriptInterface)
 # ------------------------------------------------------------------------------
 # R8 must not rename or strip methods called from the bundled Leaflet page;
