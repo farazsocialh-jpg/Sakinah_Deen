@@ -413,6 +413,9 @@
     <string name="notif_reminder_reliability">Reminder reliability</string>
     <string name="notif_no_location">No prayer location saved. Choose a city on the Prayer tab before alarms can be armed.</string>
     <string name="notif_battery_settings">Battery settings</string>
+    <string name="notif_battery_mark_unrestricted">I set it to Unrestricted</string>
+    <string name="notif_battery_undo_unrestricted">Undo confirmation</string>
+    <string name="notif_battery_confirmed">Unrestricted (confirmed)</string>
     <string name="notif_self_test">Notification &amp; Alarm Self-Test</string>
     <string name="notif_self_test_desc">Checked live against Android, not from saved settings.</string>
     <string name="notif_refresh">Refresh</string>
@@ -423,6 +426,11 @@
     <string name="settings_calculation_automatic_option">Automatic (by country)</string>
     <string name="settings_hijri_offset">Hijri offset: %1$d</string>
     <string name="settings_arabic_font_size">Arabic font size: %1$d</string>
+    <string name="settings_widget_typography">Widget Typography</string>
+    <string name="settings_widget_typography_desc">Font used by home-screen labels and translations. Arabic ayah text always uses the system font for correct shaping.</string>
+    <string name="settings_widget_text_size">Widget text size</string>
+    <string name="settings_widget_read_count">Verses marked read: %1$d</string>
+    <string name="settings_widget_clear_read">Clear read history</string>
     <string name="settings_rerun_onboarding">Re-run Personalized Onboarding</string>
     <string name="settings_clear_cache">Clear cache</string>
     <string name="settings_search_language">Search language, translator or name</string>

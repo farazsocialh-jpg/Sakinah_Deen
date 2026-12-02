@@ -137,7 +137,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // ACTION_USER_PRESENT receivers die with the process; re-arm whenever we are alive.
+        // Dynamic time receiver and preference watchers die with the process; re-arm while alive.
         WidgetTriggers.ensureReceivers(applicationContext)
     }
 

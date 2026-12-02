@@ -5,6 +5,7 @@ import com.sakinah.deen.data.database.DatabasePassphraseProvider
 import com.sakinah.deen.data.database.SakinahEncryptedDatabase
 import com.sakinah.deen.data.database.dao.QuranDao
 import com.sakinah.deen.data.prefs.AppearancePreferences
+import com.sakinah.deen.data.prefs.PreferenceKeys
 import com.sakinah.deen.data.prefs.SakinahPreferences
 import com.sakinah.deen.data.repository.PrayerTimeRepository
 import org.koin.core.context.GlobalContext
@@ -35,4 +36,16 @@ internal object WidgetDependencies {
     fun appearance(context: Context): AppearancePreferences? =
         runCatching { GlobalContext.getOrNull()?.get<AppearancePreferences>() }.getOrNull()
             ?: runCatching { AppearancePreferences(context.applicationContext) }.getOrNull()
+
+    /**
+     * The Quran screen's own translation id — the widget must follow this, not a stale copy.
+     * Read the raw preference directly so a repaint never registers another listener.
+     */
+    fun readerTranslationId(context: Context): Int? =
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PreferenceKeys.READER_PREFS, Context.MODE_PRIVATE)
+                .getInt(PreferenceKeys.READER_TRANSLATION_ID, 0)
+                .takeIf { it > 0 }
+        }.getOrNull()
 }

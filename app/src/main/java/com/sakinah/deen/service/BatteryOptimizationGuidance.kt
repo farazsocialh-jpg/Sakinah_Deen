@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.net.toUri
+import com.sakinah.deen.data.prefs.SakinahPreferences
 
 /**
  * OEM-aware guidance for surviving aggressive battery managers.
@@ -146,6 +147,23 @@ object BatteryOptimizationGuidance {
             .getOrDefault(false)
     }
 
+    /** True when the user confirmed "Unrestricted" in a vendor battery screen. */
+    fun isAcknowledged(context: Context): Boolean = runCatching {
+        SakinahPreferences(context).batteryUnrestrictedAcknowledged
+    }.getOrDefault(false)
+
+    fun setAcknowledged(context: Context, acknowledged: Boolean) {
+        runCatching { SakinahPreferences(context).batteryUnrestrictedAcknowledged = acknowledged }
+    }
+
+    /**
+     * True when either Android or the user considers the app unrestricted. OEM ROMs can
+     * report a restricted Doze state even after the vendor toggle is set to Unrestricted,
+     * so the acknowledgement is the final say on those devices.
+     */
+    fun isSatisfied(context: Context): Boolean =
+        !isBatteryOptimizationActive(context) || isAcknowledged(context)
+
     /** Standard Android battery-optimisation list; always resolvable. */
     fun systemBatterySettingsIntent(): Intent =
         Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
@@ -191,13 +209,38 @@ object BatteryOptimizationGuidance {
     }
 
     /** Short, honest explanation of what to change on this device. */
-    fun guidanceText(context: Context): String {
-        val oem = oemLabel()
-        val batteryActive = isBatteryOptimizationActive(context)
-        return when {
-            oem != null -> "$oem device detected: set Battery usage to \"Unrestricted\" and allow auto-start for Tazkiyah so Doze and the OEM power manager cannot delay Fajr."
-            batteryActive -> "Battery optimisation is on. Allow unrestricted battery use so Doze cannot delay reminders."
-            else -> "Battery optimisation is off. Some OEM power managers can still restrict background apps; check your device's battery settings if Fajr is late."
-        }
+    fun guidanceText(context: Context): String = guidanceFor(
+        batteryActive = isBatteryOptimizationActive(context),
+        oemLabel = oemLabel(),
+        acknowledged = isAcknowledged(context)
+    )
+
+    /**
+     * Pure form of [guidanceText] so the wording can be verified without an Android device.
+     *
+     * An OEM label alone is not a problem: the warning text and the self-test status must be
+     * driven by the actual battery state or by the user's explicit confirmation. Otherwise an
+     * OEM device that is already unrestricted is told to change a setting it has already
+     * changed.
+     */
+    fun guidanceFor(
+        batteryActive: Boolean,
+        oemLabel: String?,
+        acknowledged: Boolean = false
+    ): String = when {
+        batteryActive && acknowledged ->
+            "Android still reports battery optimisation as on, but you confirmed your device battery setting is Unrestricted. Tazkiyah will treat it as unrestricted."
+
+        batteryActive && oemLabel != null ->
+            "$oemLabel device detected: battery optimisation is still on. Set Battery usage to \"Unrestricted\" and allow auto-start for Tazkiyah so Doze and the OEM power manager cannot delay Fajr."
+
+        batteryActive ->
+            "Battery optimisation is on. Allow unrestricted battery use so Doze cannot delay reminders."
+
+        oemLabel != null ->
+            "Battery optimisation is off — Tazkiyah is unrestricted. On $oemLabel devices, also allow auto-start if a reminder is ever delayed."
+
+        else ->
+            "Battery optimisation is off. Tazkiyah is unrestricted; no battery changes are needed."
     }
 }

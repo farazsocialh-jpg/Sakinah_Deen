@@ -429,25 +429,35 @@ class QuranViewModel(
                     val iso = settings.appearance.translationLanguage.ifBlank {
                         _uiState.value.selectedTranslationIsoCode
                     }
+                    // Shared settings carry no edition/source. Keep the finer-grained choice
+                    // already stored by the reader when the id matches instead of silently
+                    // resetting it to the quran.com default.
+                    val existing = quranReaderPreferences?.translationSelection
+                        ?.takeIf { it.translationId == translationId }
+                    val editionKey = existing?.editionKey
+                        ?: _uiState.value.selectedTranslationEditionKey
+                    val source = existing?.source
+                        ?: _uiState.value.selectedTranslationSource.ifBlank {
+                            QuranTranslationResource.SOURCE_QURAN_COM
+                        }
                     sakinahPreferences?.quranTranslationId = translationId
                     sakinahPreferences?.quranTranslationLanguage = language
-                    sakinahPreferences?.quranTranslationEditionKey = ""
-                    sakinahPreferences?.quranTranslationSource =
-                        QuranTranslationResource.SOURCE_QURAN_COM
+                    sakinahPreferences?.quranTranslationEditionKey = editionKey
+                    sakinahPreferences?.quranTranslationSource = source
                     quranReaderPreferences?.setSelectedTranslation(
                         translationId = translationId,
                         languageName = language,
                         isoCode = iso,
-                        editionKey = "",
-                        source = QuranTranslationResource.SOURCE_QURAN_COM
+                        editionKey = editionKey,
+                        source = source
                     )
                     _uiState.update {
                         it.copy(
                             selectedTranslationId = translationId,
                             selectedTranslationLanguage = language,
                             selectedTranslationIsoCode = iso,
-                            selectedTranslationEditionKey = "",
-                            selectedTranslationSource = QuranTranslationResource.SOURCE_QURAN_COM,
+                            selectedTranslationEditionKey = editionKey,
+                            selectedTranslationSource = source,
                             isLoadingTranslation = true
                         )
                     }
@@ -456,8 +466,8 @@ class QuranViewModel(
                             translationId = translationId,
                             languageName = language,
                             isoCode = iso,
-                            editionKey = "",
-                            source = QuranTranslationResource.SOURCE_QURAN_COM
+                            editionKey = editionKey,
+                            source = source
                         )
                     )
                 }

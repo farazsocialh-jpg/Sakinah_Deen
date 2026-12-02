@@ -4,6 +4,7 @@ import android.content.Context
 import com.sakinah.deen.network.IslamicDataRepository
 import com.sakinah.deen.widget.core.WidgetCursorMath
 import com.sakinah.deen.widget.core.WidgetDependencies
+import com.sakinah.deen.widget.core.WidgetStateRepository
 
 internal data class VerseWidgetContent(
     val reference: String,
@@ -11,7 +12,9 @@ internal data class VerseWidgetContent(
     val arabic: String,
     val translation: String,
     val surahNumber: Int,
-    val ayahNumber: Int
+    val ayahNumber: Int,
+    val verseKey: String = "",
+    val isRead: Boolean = false
 ) {
     val isAvailable: Boolean get() = arabic.isNotBlank()
 
@@ -28,6 +31,13 @@ internal data class VerseWidgetContent(
 }
 
 /**
+ * The reader's own preference is the source of truth: it is what the Quran screen renders.
+ * SakinahPreferences remains a fallback for older installs that only wrote that store.
+ */
+internal fun preferredTranslationId(readerId: Int?, fallbackId: Int): Int =
+    readerId?.takeIf { it > 0 } ?: fallbackId
+
+/**
  * Resolves a cursor into the next ayah from the canonical Room ordering — never from a
  * hand-picked list. Wrapping is mathematical, so the cursor can grow for the life of the
  * install without ever running off the end of the Quran.
@@ -41,15 +51,24 @@ internal suspend fun loadVerseContent(context: Context, cursor: Long): VerseWidg
     val ayah = runCatching { dao.ayahAtOffset(offset) }.getOrNull()
         ?: return VerseWidgetContent.unavailable()
 
-    val translationId = WidgetDependencies.preferences(context)?.quranTranslationId
-        ?: IslamicDataRepository.DEFAULT_TRANSLATION_ID
+    val translationId = preferredTranslationId(
+        readerId = WidgetDependencies.readerTranslationId(context),
+        fallbackId = runCatching {
+            WidgetDependencies.preferences(context)?.quranTranslationId
+        }.getOrNull() ?: IslamicDataRepository.DEFAULT_TRANSLATION_ID
+    )
     val translated = runCatching {
         dao.translationText(ayah.surahNumber, ayah.ayahNumber, translationId)
     }.getOrNull()
 
+    val verseKey = ayah.verseKey.takeIf { it.isNotBlank() }
+        ?: "${ayah.surahNumber}:${ayah.ayahNumber}"
+    val isRead = runCatching {
+        WidgetStateRepository(context).isVerseRead(verseKey)
+    }.getOrDefault(false)
+
     return VerseWidgetContent(
-        reference = ayah.verseKey.takeIf { it.isNotBlank() }
-            ?: "${ayah.surahNumber}:${ayah.ayahNumber}",
+        reference = verseKey,
         surahName = ayah.surahNameEnglish?.takeIf { it.isNotBlank() }
             ?: "Surah ${ayah.surahNumber}",
         arabic = ayah.textUthmani,
@@ -57,6 +76,8 @@ internal suspend fun loadVerseContent(context: Context, cursor: Long): VerseWidg
             ?: ayah.translation?.takeIf { it.isNotBlank() }
             ?: "",
         surahNumber = ayah.surahNumber,
-        ayahNumber = ayah.ayahNumber
+        ayahNumber = ayah.ayahNumber,
+        verseKey = verseKey,
+        isRead = isRead
     )
 }

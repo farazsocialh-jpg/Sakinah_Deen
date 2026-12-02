@@ -507,6 +507,9 @@
     <string name="notif_reminder_reliability">یاد دہانی کا بھروسہ</string>
     <string name="notif_no_location">نماز کا کوئی مقام محفوظ نہیں۔ الارم لگانے سے پہلے نماز ٹیب پر شہر منتخب کریں۔</string>
     <string name="notif_battery_settings">بیٹری کی ترتیبات</string>
+    <string name="notif_battery_mark_unrestricted">میں نے اسے «غیر محدود» کر دیا ہے</string>
+    <string name="notif_battery_undo_unrestricted">تصدیق واپس لیں</string>
+    <string name="notif_battery_confirmed">غیر محدود (تصدیق شدہ)</string>
     <string name="notif_self_test">اطلاعات اور الارم کا سیلف ٹیسٹ</string>
     <string name="notif_self_test_desc">Android کے ساتھ براہِ راست جانچا جاتا ہے، محفوظ ترتیبات سے نہیں۔</string>
     <string name="notif_refresh">تازہ کریں</string>
@@ -516,6 +519,11 @@
     <string name="settings_calculation_automatic_option">خودکار (ملک کے مطابق)</string>
     <string name="settings_hijri_offset">ہجری فرق: %1$d</string>
     <string name="settings_arabic_font_size">عربی فونٹ سائز: %1$d</string>
+    <string name="settings_widget_typography">وِجٹ ٹائپوگرافی</string>
+    <string name="settings_widget_typography_desc">ہوم اسکرین وِجٹ کے عنوانات اور ترجمے کا فونٹ۔ عربی آیات کے لیے ہمیشہ سسٹم فونٹ استعمال ہوتا ہے تاکہ اعراب درست رہے۔</string>
+    <string name="settings_widget_text_size">وِجٹ فونٹ سائز</string>
+    <string name="settings_widget_read_count">پڑھی گئی آیات: %1$d</string>
+    <string name="settings_widget_clear_read">پڑھنے کی تاریخ صاف کریں</string>
     <string name="settings_rerun_onboarding">ذاتی آن بورڈنگ دوبارہ چلائیں</string>
     <string name="settings_clear_cache">کیش صاف کریں</string>
     <string name="settings_search_language">زبان، مترجم یا نام تلاش کریں</string>

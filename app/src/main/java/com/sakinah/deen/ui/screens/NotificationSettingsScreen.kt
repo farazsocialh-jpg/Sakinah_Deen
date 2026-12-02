@@ -13,7 +13,6 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +37,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -107,7 +107,10 @@ fun NotificationSettingsScreen(
     }
     var notificationsGranted by remember { mutableStateOf(notificationsPermissionGranted(context)) }
     var exactAlarmsAllowed by remember { mutableStateOf(canScheduleExactAlarms(context)) }
-    var batteryOptimized by remember { mutableStateOf(isBatteryOptimizationActive(context)) }
+    var batteryOptimized by remember { mutableStateOf(BatteryOptimizationGuidance.isBatteryOptimizationActive(context)) }
+    var batteryAcknowledged by remember {
+        mutableStateOf(BatteryOptimizationGuidance.isAcknowledged(context))
+    }
     var azaanChannelBlocked by remember { mutableStateOf(isAzaanChannelBlocked(context)) }
     // Truthful outcome of the last test-alert request; null until the user asks for one.
     var testResult by remember { mutableStateOf<AlarmScheduleResult?>(null) }
@@ -134,7 +137,8 @@ fun NotificationSettingsScreen(
                 Lifecycle.Event.ON_RESUME -> {
                     notificationsGranted = notificationsPermissionGranted(context)
                     exactAlarmsAllowed = canScheduleExactAlarms(context)
-                    batteryOptimized = isBatteryOptimizationActive(context)
+                    batteryOptimized = BatteryOptimizationGuidance.isBatteryOptimizationActive(context)
+                    batteryAcknowledged = BatteryOptimizationGuidance.isAcknowledged(context)
                     azaanChannelBlocked = isAzaanChannelBlocked(context)
                     // Coming back from a settings page must show the new state immediately.
                     runCatching { NotificationSelfTest.rows(context, appPrefs) }
@@ -518,13 +522,21 @@ fun NotificationSettingsScreen(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                val needsFix = batteryOptimized && !batteryAcknowledged
                 Text(
-                    text = BatteryOptimizationGuidance.guidanceText(context),
+                    text = BatteryOptimizationGuidance.guidanceFor(
+                        batteryActive = batteryOptimized,
+                        oemLabel = BatteryOptimizationGuidance.oemLabel(),
+                        acknowledged = batteryAcknowledged
+                    ),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (needsFix) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.primary
                 )
-                val oemLabel = BatteryOptimizationGuidance.oemLabel()
-                if (batteryOptimized || oemLabel != null) {
+                // An OEM label is not a problem by itself. Only offer "fix" when Android
+                // still reports a restriction the user has not explicitly overridden.
+                if (needsFix) {
+                    val oemLabel = BatteryOptimizationGuidance.oemLabel()
                     OutlinedButton(
                         onClick = { BatteryOptimizationGuidance.openBestSettings(context) }
                     ) {
@@ -532,6 +544,35 @@ fun NotificationSettingsScreen(
                             text = if (oemLabel != null) "Open $oemLabel battery settings" else stringResource(R.string.notif_battery_settings),
                             fontSize = 12.sp
                         )
+                    }
+                    TextButton(
+                        onClick = {
+                            BatteryOptimizationGuidance.setAcknowledged(context, true)
+                            batteryAcknowledged = true
+                            refreshSelfTest()
+                        }
+                    ) {
+                        Text(stringResource(R.string.notif_battery_mark_unrestricted), fontSize = 12.sp)
+                    }
+                }
+                if (batteryAcknowledged) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(R.string.notif_battery_confirmed),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = {
+                                BatteryOptimizationGuidance.setAcknowledged(context, false)
+                                batteryAcknowledged = false
+                                batteryOptimized = BatteryOptimizationGuidance.isBatteryOptimizationActive(context)
+                                refreshSelfTest()
+                            }
+                        ) {
+                            Text(stringResource(R.string.notif_battery_undo_unrestricted), fontSize = 11.sp)
+                        }
                     }
                 }
             }
@@ -719,11 +760,6 @@ private fun notificationsPermissionGranted(context: Context): Boolean =
 
 private fun isAzaanChannelBlocked(context: Context): Boolean =
     NotificationChannels.prayerChannelBlocked(context)
-
-private fun isBatteryOptimizationActive(context: Context): Boolean {
-    val power = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false
-    return !power.isIgnoringBatteryOptimizations(context.packageName)
-}
 
 private fun canScheduleExactAlarms(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true

@@ -101,6 +101,7 @@ import com.sakinah.deen.data.model.QuranTranslationResource
 import com.sakinah.deen.data.model.Madhhab as AppMadhhab
 import com.sakinah.deen.data.prefs.AppearancePreferences
 import com.sakinah.deen.data.prefs.HadithReadingLayout
+import com.sakinah.deen.data.prefs.QuranReaderPreferences
 import com.sakinah.deen.data.prefs.QuranReadingLayout
 import com.sakinah.deen.data.prefs.SalahHomeLayout
 import com.sakinah.deen.data.prefs.SakinahPreferences
@@ -163,6 +164,8 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val appPrefs = remember { SakinahPreferences(context) }
+    // The widget follows this store, so Settings must write it alongside appPrefs.
+    val quranReaderPrefs = remember { QuranReaderPreferences(context) }
     val appearancePrefs = remember(context) {
         GlobalContext.getOrNull()?.getOrNull<AppearancePreferences>() ?: AppearancePreferences(context)
     }
@@ -874,6 +877,10 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                        WidgetTypographySection(
+                            config = appearanceConfig,
+                            prefs = appearancePrefs
+                        )
                     }
 
                     SettingsSection.QURAN_OFFLINE -> {
@@ -1180,11 +1187,19 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        appPrefs.quranTranslationId = resource.id
-                                        appPrefs.quranTranslationLanguage = resource.languageName
+                                        val languageName = resource.languageName
                                             .ifBlank { resource.name }
+                                        appPrefs.quranTranslationId = resource.id
+                                        appPrefs.quranTranslationLanguage = languageName
                                         appPrefs.quranTranslationEditionKey = resource.editionKey
                                         appPrefs.quranTranslationSource = resource.source
+                                        quranReaderPrefs.setSelectedTranslation(
+                                            translationId = resource.id,
+                                            languageName = languageName,
+                                            isoCode = resource.isoCode.ifBlank { "en" },
+                                            editionKey = resource.editionKey,
+                                            source = resource.source
+                                        )
                                         scope.launch {
                                             repo.updateAppearance(
                                                 settings.appearance.copy(

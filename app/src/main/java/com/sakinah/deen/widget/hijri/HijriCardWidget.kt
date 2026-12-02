@@ -18,11 +18,9 @@ import androidx.glance.layout.Spacer
 import androidx.glance.layout.height
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.sakinah.deen.MainActivity
 import com.sakinah.deen.widget.core.WidgetSurface
-import com.sakinah.deen.widget.core.scaledSp
+import com.sakinah.deen.widget.core.textStyle
 import com.sakinah.deen.widget.core.widgetPalette
 
 class HijriCardWidget : GlanceAppWidget() {
@@ -45,33 +43,25 @@ private fun HijriCardUi(content: HijriWidgetContent) {
     WidgetSurface(palette) {
         Text(
             text = "TODAY",
-            style = TextStyle(
-                fontSize = palette.scaledSp(10),
-                color = ColorProvider(palette.primary),
-                fontWeight = FontWeight.Bold
-            )
+            style = palette.textStyle(10, color = palette.primary, weight = FontWeight.Bold)
         )
         Spacer(modifier = GlanceModifier.height(10.dp))
         Text(
             text = content.hijriLine,
-            style = TextStyle(
-                fontSize = palette.scaledSp(19),
-                color = ColorProvider(palette.onSurface),
-                fontWeight = FontWeight.Bold
-            ),
+            style = palette.textStyle(19, weight = FontWeight.Bold),
             maxLines = 2
         )
         Spacer(modifier = GlanceModifier.height(4.dp))
         Text(
             text = content.gregorianLine,
-            style = TextStyle(fontSize = palette.scaledSp(12), color = ColorProvider(palette.muted)),
+            style = palette.textStyle(12, color = palette.muted),
             maxLines = 2
         )
         Spacer(modifier = GlanceModifier.height(8.dp))
         Text(
             text = "OPEN TOOLS",
             modifier = GlanceModifier.clickable(openToolsAction()),
-            style = TextStyle(fontSize = palette.scaledSp(11), color = ColorProvider(palette.primary))
+            style = palette.textStyle(11, color = palette.primary)
         )
     }
 }

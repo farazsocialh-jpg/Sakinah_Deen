@@ -20,11 +20,9 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.sakinah.deen.MainActivity
 import com.sakinah.deen.widget.core.WidgetSurface
-import com.sakinah.deen.widget.core.scaledSp
+import com.sakinah.deen.widget.core.textStyle
 import com.sakinah.deen.widget.core.widgetPalette
 
 class PrayerPulseWidget : GlanceAppWidget() {
@@ -48,16 +46,12 @@ private fun PrayerPulseUi(content: PrayerWidgetContent) {
         Row(modifier = GlanceModifier.fillMaxWidth()) {
             Text(
                 text = "PRAYER PULSE",
-                style = TextStyle(
-                    fontSize = palette.scaledSp(10),
-                    color = ColorProvider(palette.primary),
-                    fontWeight = FontWeight.Bold
-                )
+                style = palette.textStyle(10, color = palette.primary, weight = FontWeight.Bold)
             )
             Spacer(modifier = GlanceModifier.defaultWeight())
             Text(
                 text = content.location,
-                style = TextStyle(fontSize = palette.scaledSp(10), color = ColorProvider(palette.muted)),
+                style = palette.textStyle(10, color = palette.muted),
                 maxLines = 1
             )
         }
@@ -65,25 +59,21 @@ private fun PrayerPulseUi(content: PrayerWidgetContent) {
         Spacer(modifier = GlanceModifier.height(10.dp))
         Text(
             text = content.headline,
-            style = TextStyle(
-                fontSize = palette.scaledSp(19),
-                color = ColorProvider(palette.onSurface),
-                fontWeight = FontWeight.Bold
-            ),
+            style = palette.textStyle(19, weight = FontWeight.Bold),
             maxLines = 2
         )
         if (content.detail.isNotBlank()) {
             Spacer(modifier = GlanceModifier.height(2.dp))
             Text(
                 text = content.detail,
-                style = TextStyle(fontSize = palette.scaledSp(15), color = ColorProvider(palette.onSurface))
+                style = palette.textStyle(15)
             )
         }
         if (content.countdown.isNotBlank()) {
             Spacer(modifier = GlanceModifier.height(4.dp))
             Text(
                 text = content.countdown,
-                style = TextStyle(fontSize = palette.scaledSp(13), color = ColorProvider(palette.primary))
+                style = palette.textStyle(13, color = palette.primary)
             )
         }
 
@@ -91,7 +81,7 @@ private fun PrayerPulseUi(content: PrayerWidgetContent) {
         Text(
             text = if (content.hasTimes) "OPEN SALAH" else "SET LOCATION",
             modifier = GlanceModifier.clickable(openSalahAction()),
-            style = TextStyle(fontSize = palette.scaledSp(11), color = ColorProvider(palette.primary))
+            style = palette.textStyle(11, color = palette.primary)
         )
     }
 }

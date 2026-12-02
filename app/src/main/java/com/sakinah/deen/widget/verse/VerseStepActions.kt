@@ -35,3 +35,29 @@ class VersePrevAction : ActionCallback {
         fun action() = actionRunCallback<VersePrevAction>()
     }
 }
+
+/**
+ * The check button replaces the old unlock trigger: recording the current ayah as read and
+ * advancing to the next one happen in the same tap. No screen-on / unlock broadcast is used.
+ */
+class VerseMarkReadAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        Log.d(TAG, "Mark verse as read tapped")
+        val repository = WidgetStateRepository(context)
+        val current = loadVerseContent(context, repository.verseCursor())
+        if (current.verseKey.isBlank()) {
+            // No ayah could be resolved (e.g. the DB is not seeded yet). Advancing here
+            // would silently skip a verse without recording it as read.
+            Log.w(TAG, "Mark-as-read skipped: current verse is unavailable")
+            WidgetRefresh.verse(context)
+            return
+        }
+        repository.markVerseRead(current.verseKey)
+        repository.moveVerseCursor(1)
+        WidgetRefresh.verse(context)
+    }
+
+    companion object {
+        fun action() = actionRunCallback<VerseMarkReadAction>()
+    }
+}

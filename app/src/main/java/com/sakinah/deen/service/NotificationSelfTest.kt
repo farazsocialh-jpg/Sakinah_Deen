@@ -41,6 +41,13 @@ data class SelfTestRow(
     val actionLabel: String? = null
 )
 
+/** Pure battery decision so the self-test row's status is unit-testable. */
+internal fun batteryNeedsFix(optimized: Boolean, acknowledged: Boolean): Boolean =
+    optimized && !acknowledged
+
+internal fun batterySelfTestStatus(needsFix: Boolean): SelfTestStatus =
+    if (needsFix) SelfTestStatus.WARNING else SelfTestStatus.OK
+
 /**
  * Live, honest state of everything an Adhan needs in order to fire.
  *
@@ -276,15 +283,16 @@ object NotificationSelfTest {
 
     private fun batteryRow(context: Context): SelfTestRow {
         val optimized = BatteryOptimizationGuidance.isBatteryOptimizationActive(context)
+        val acknowledged = BatteryOptimizationGuidance.isAcknowledged(context)
         val oem = BatteryOptimizationGuidance.oemLabel()
-        val detail = BatteryOptimizationGuidance.guidanceText(context)
+        val needsFix = batteryNeedsFix(optimized, acknowledged)
         return SelfTestRow(
             id = "battery",
-            title = if (oem != null) "Battery & auto-start ($oem)" else "Battery optimisation",
-            status = if (optimized || oem != null) SelfTestStatus.WARNING else SelfTestStatus.OK,
-            detail = detail,
-            action = if (optimized || oem != null) SelfTestAction.OPEN_BATTERY_SETTINGS else null,
-            actionLabel = if (optimized || oem != null) "Fix" else null
+            title = if (oem != null && needsFix) "Battery & auto-start ($oem)" else "Battery optimisation",
+            status = batterySelfTestStatus(needsFix),
+            detail = BatteryOptimizationGuidance.guidanceFor(optimized, oem, acknowledged),
+            action = if (needsFix) SelfTestAction.OPEN_BATTERY_SETTINGS else null,
+            actionLabel = if (needsFix) "Fix" else null
         )
     }
 

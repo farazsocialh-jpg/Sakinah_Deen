@@ -104,7 +104,7 @@ class QuranReaderPreferences internal constructor(
     private val _selectedTranslation = MutableStateFlow(readTranslationSelection())
     private val _selectedTafsir = MutableStateFlow(readTafsirSelection())
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key in TRANSLATION_KEYS) _selectedTranslation.value = readTranslationSelection()
+        if (key in PreferenceKeys.TRANSLATION_KEYS) _selectedTranslation.value = readTranslationSelection()
         if (key in TAFSIR_KEYS) _selectedTafsir.value = readTafsirSelection()
     }
 
@@ -123,7 +123,7 @@ class QuranReaderPreferences internal constructor(
     )
 
     companion object {
-        private const val PREFS_NAME = "sakinah_quran_reader"
+        private const val PREFS_NAME = PreferenceKeys.READER_PREFS
         private const val KEY_READING_MODE = "quran_reading_mode"
         private const val KEY_LAST_SURAH = "quran_last_read_surah"
         private const val KEY_LAST_AYAH = "quran_last_read_ayah"
@@ -135,18 +135,11 @@ class QuranReaderPreferences internal constructor(
         private const val KEY_MUSHAF_LAYOUT = "quran_mushaf_layout"
         private const val KEY_WBW_LAYOUT_MODE = "quran_wbw_layout_mode"
         private const val KEY_WBW_ENABLED = "quran_wbw_enabled"
-        private const val KEY_TRANSLATION_ID = "quran_translation_id"
-        private const val KEY_TRANSLATION_LANGUAGE = "quran_translation_language"
-        private const val KEY_TRANSLATION_ISO = "quran_translation_iso"
-        private const val KEY_TRANSLATION_EDITION_KEY = "quran_translation_edition_key"
-        private const val KEY_TRANSLATION_SOURCE = "quran_translation_source"
-        private val TRANSLATION_KEYS = setOf(
-            KEY_TRANSLATION_ID,
-            KEY_TRANSLATION_LANGUAGE,
-            KEY_TRANSLATION_ISO,
-            KEY_TRANSLATION_EDITION_KEY,
-            KEY_TRANSLATION_SOURCE
-        )
+        private const val KEY_TRANSLATION_ID = PreferenceKeys.READER_TRANSLATION_ID
+        private const val KEY_TRANSLATION_LANGUAGE = PreferenceKeys.READER_TRANSLATION_LANGUAGE
+        private const val KEY_TRANSLATION_ISO = PreferenceKeys.READER_TRANSLATION_ISO
+        private const val KEY_TRANSLATION_EDITION_KEY = PreferenceKeys.READER_TRANSLATION_EDITION_KEY
+        private const val KEY_TRANSLATION_SOURCE = PreferenceKeys.READER_TRANSLATION_SOURCE
         private const val KEY_TAFSIR_ID = "quran_selected_tafsir_id"
         private const val KEY_TAFSEER_LANGUAGE = "quran_selected_tafseer_language"
         private const val KEY_TAFSEER_TITLE = "quran_selected_tafseer_title"

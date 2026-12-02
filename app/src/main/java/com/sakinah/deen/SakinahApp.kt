@@ -96,7 +96,7 @@ class SakinahApp : Application(), Configuration.Provider, KoinComponent {
 
         NotificationChannels.createChannels(this)
 
-        // Widget unlock/time receivers are process-scoped; re-arm on every cold start.
+        // Widget time receiver and preference watchers are process-scoped; re-arm on cold start.
         WidgetTriggers.ensureReceivers(this)
 
         // Subscribe this device to the daily reminders topic so server-side pushes reach it.

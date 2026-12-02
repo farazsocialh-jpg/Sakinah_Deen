@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -84,7 +83,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -129,12 +127,12 @@ import com.sakinah.deen.data.prayer.englishName
 import com.sakinah.deen.domain.astronomy.PrayerCalculationEngineImpl
 import com.sakinah.deen.domain.astronomy.UserLocationProvider
 import com.sakinah.deen.network.IslamicDataRepository
+import com.sakinah.deen.service.BatteryOptimizationGuidance
 import com.sakinah.deen.ui.components.HomeCity
 import com.sakinah.deen.ui.components.HomeLocationCityPickerDialog
 import com.sakinah.deen.ui.components.SakinahCard
 import com.sakinah.deen.ui.components.SegmentedPillBar
 import com.sakinah.deen.ui.theme.FontScalePreset
-import com.sakinah.deen.ui.theme.PrayerGuideGender
 import com.sakinah.deen.ui.theme.SakinahPalette
 import com.sakinah.deen.ui.theme.SakinahTheme
 import com.sakinah.deen.ui.theme.ThemeMode
@@ -152,10 +150,6 @@ import org.koin.core.context.GlobalContext
 import java.util.Locale
 
 private const val TOTAL_STEPS = 8
-private const val ARABIC_FONT_MIN = 18
-private const val ARABIC_FONT_MAX = 36
-private const val TRANSLATION_FONT_MIN = 12
-private const val TRANSLATION_FONT_MAX = 24
 
 private val LogoGreen = Color(0xFF0F6B5E)
 private val LogoIvory = Color(0xFFF7F8F5)
@@ -267,58 +261,6 @@ fun SakinahAnimatedLogo(
         }
     }
 }
-
-private val UserAppearanceConfigSaver = listSaver<UserAppearanceConfig, String>(
-    save = { config ->
-        listOf(
-            config.userName,
-            config.experienceLevel,
-            config.objective.name,
-            config.themeMode.name,
-            config.palette.name,
-            config.fontScale.name,
-            config.focusModeHideDistractions.toString(),
-            config.autoHideBarsOnScroll.toString(),
-            config.prayerGuideGender.name,
-            config.salahHomeLayout.name,
-            config.quranReadingLayout.name,
-            config.hadithReadingLayout.name,
-            config.onboardingCompleted.toString(),
-            config.arabicFontSize.toString(),
-            config.translationFontSize.toString()
-        )
-    },
-    restore = { values ->
-        UserAppearanceConfig(
-            userName = values[0],
-            experienceLevel = values[1],
-            objective = runCatching { UserObjective.valueOf(values[2]) }.getOrDefault(UserObjective.ALL_IN_ONE),
-            themeMode = runCatching { ThemeMode.valueOf(values[3]) }.getOrDefault(ThemeMode.SYSTEM),
-            palette = runCatching { SakinahPalette.valueOf(values[4]) }.getOrDefault(SakinahPalette.EMERALD_SANCTUARY),
-            fontScale = runCatching { FontScalePreset.valueOf(values[5]) }.getOrDefault(FontScalePreset.STANDARD),
-            focusModeHideDistractions = values[6].toBoolean(),
-            autoHideBarsOnScroll = values[7].toBoolean(),
-            prayerGuideGender = runCatching { PrayerGuideGender.valueOf(values[8]) }.getOrDefault(PrayerGuideGender.MALE),
-            salahHomeLayout = values.getOrNull(9)
-                ?.let { runCatching { SalahHomeLayout.valueOf(it) }.getOrNull() }
-                ?: SalahHomeLayout.CLASSIC_COMPACT,
-            quranReadingLayout = QuranReadingLayout.fromStoredName(values.getOrNull(10))
-                ?: QuranReadingLayout.THUMB_BOTTOM_DOCK,
-            hadithReadingLayout = values.getOrNull(11)
-                ?.let { runCatching { HadithReadingLayout.valueOf(it) }.getOrNull() }
-                ?: HadithReadingLayout.COMPACT_DROPDOWN,
-            onboardingCompleted = values.getOrNull(15)?.toBoolean()
-                ?: values.getOrNull(12)?.toBoolean()
-                ?: false,
-            arabicFontSize = values.getOrNull(13)?.toIntOrNull()
-                ?.coerceIn(ARABIC_FONT_MIN, ARABIC_FONT_MAX)
-                ?: 24,
-            translationFontSize = values.getOrNull(14)?.toIntOrNull()
-                ?.coerceIn(TRANSLATION_FONT_MIN, TRANSLATION_FONT_MAX)
-                ?: 16
-        )
-    }
-)
 
 private data class PermissionState(
     val location: Boolean,
@@ -1926,8 +1868,7 @@ private fun readPermissionState(context: Context): PermissionState {
         am.canScheduleExactAlarms()
     } else true
     val batteryOptimizationIgnored = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        pm.isIgnoringBatteryOptimizations(context.packageName)
+        BatteryOptimizationGuidance.isSatisfied(context)
     } else true
     return PermissionState(location, notifications, exactAlarms, batteryOptimizationIgnored)
 }

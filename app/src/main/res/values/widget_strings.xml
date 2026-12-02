@@ -2,7 +2,9 @@
 <resources>
     <string name="widget_loading">Loading...</string>
     <string name="widget_verse_label">Verse Card</string>
-    <string name="widget_verse_description">One ayah from the Quran, advancing on each unlock.</string>
+    <string name="widget_verse_description">One ayah from the Quran; tap the check mark to mark it read and move to the next verse.</string>
+    <string name="widget_verse_mark_read_cd">Mark verse as read and show next verse</string>
+    <string name="widget_verse_already_read_cd">Verse already read</string>
     <string name="widget_prayer_label">Prayer Pulse</string>
     <string name="widget_prayer_description">The next prayer time and a live countdown.</string>
     <string name="widget_hijri_label">Hijri Card</string>

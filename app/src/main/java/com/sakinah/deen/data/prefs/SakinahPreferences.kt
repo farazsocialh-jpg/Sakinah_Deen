@@ -61,7 +61,7 @@ class SakinahPreferences internal constructor(
         private const val LEGACY_DEFAULT_LONGITUDE = -0.1278
         private const val LEGACY_DEFAULT_LOCATION_LABEL = "London, UK"
 
-        private const val PREFS_NAME = "sakinah_preferences"
+        private const val PREFS_NAME = PreferenceKeys.APP_PREFS
         private const val KEY_LATITUDE = "location_latitude"
         private const val KEY_LONGITUDE = "location_longitude"
         private const val KEY_LOCATION_LABEL = "location_label"
@@ -82,10 +82,10 @@ class SakinahPreferences internal constructor(
         private const val KEY_LAST_DISTANCE_KM = "last_distance_from_home_km"
         private const val KEY_ADHAN_SOUND_URI = "adhan_sound_uri"
         private const val KEY_DUA_SAFAR_SOUND_URI = "dua_safar_sound_uri"
-        private const val KEY_QURAN_TRANSLATION_ID = "quran_translation_id"
-        private const val KEY_QURAN_TRANSLATION_LANGUAGE = "quran_translation_language"
-        private const val KEY_QURAN_TRANSLATION_EDITION_KEY = "quran_translation_edition_key"
-        private const val KEY_QURAN_TRANSLATION_SOURCE = "quran_translation_source"
+        private const val KEY_QURAN_TRANSLATION_ID = PreferenceKeys.APP_TRANSLATION_ID
+        private const val KEY_QURAN_TRANSLATION_LANGUAGE = PreferenceKeys.APP_TRANSLATION_LANGUAGE
+        private const val KEY_QURAN_TRANSLATION_EDITION_KEY = PreferenceKeys.APP_TRANSLATION_EDITION_KEY
+        private const val KEY_QURAN_TRANSLATION_SOURCE = PreferenceKeys.APP_TRANSLATION_SOURCE
         private const val KEY_QURAN_ARABIC_SCRIPT = "quran_arabic_script"
         private const val KEY_TAFSIR_ID = "quran_tafsir_id"
         private const val KEY_TAFSIR_LANGUAGE = "quran_tafsir_language"
@@ -347,6 +347,18 @@ class SakinahPreferences internal constructor(
             QuranTranslationResource.SOURCE_QURAN_COM
         ) ?: QuranTranslationResource.SOURCE_QURAN_COM
         set(value) = prefs.edit { putString(KEY_QURAN_TRANSLATION_SOURCE, value) }
+
+    /**
+     * Some OEM ROMs report a restricted Doze state even after the user chooses
+     * "Unrestricted" in the vendor battery screen. This acknowledgement lets the user say so
+     * explicitly, so the app stops reporting a problem it cannot observe through public APIs.
+     */
+    var batteryUnrestrictedAcknowledged: Boolean
+        get() = prefs.getBoolean(PreferenceKeys.BATTERY_UNRESTRICTED_ACK, false)
+        set(value) = prefs.edit {
+            if (value) putBoolean(PreferenceKeys.BATTERY_UNRESTRICTED_ACK, true)
+            else remove(PreferenceKeys.BATTERY_UNRESTRICTED_ACK)
+        }
 
     /** Selected Arabic script edition for the Quran reader. */
     var quranArabicScript: QuranArabicScript

@@ -507,6 +507,9 @@
     <string name="notif_reminder_reliability">موثوقية التذكير</string>
     <string name="notif_no_location">لا يوجد موقع صلاة محفوظ. اختر مدينة في تبويب الصلاة قبل تسليح المنبهات.</string>
     <string name="notif_battery_settings">إعدادات البطارية</string>
+    <string name="notif_battery_mark_unrestricted">لقد ضبطتها على «غير مقيد»</string>
+    <string name="notif_battery_undo_unrestricted">تراجع عن التأكيد</string>
+    <string name="notif_battery_confirmed">غير مقيد (مؤكد)</string>
     <string name="notif_self_test">الاختبار الذاتي للإشعارات والمنبهات</string>
     <string name="notif_self_test_desc">يُفحص مباشرة مقابل Android، لا من الإعدادات المحفوظة.</string>
     <string name="notif_refresh">تحديث</string>
@@ -516,6 +519,11 @@
     <string name="settings_calculation_automatic_option">تلقائي (حسب الدولة)</string>
     <string name="settings_hijri_offset">إزاحة الهجري: %1$d</string>
     <string name="settings_arabic_font_size">حجم الخط العربي: %1$d</string>
+    <string name="settings_widget_typography">خطوط الأدوات</string>
+    <string name="settings_widget_typography_desc">الخط المستخدم في عناوين أدوات الشاشة الرئيسية والترجمات. نص الآية العربية يستخدم دائمًا خط النظام لضمان التشكيل الصحيح.</string>
+    <string name="settings_widget_text_size">حجم خط الأداة</string>
+    <string name="settings_widget_read_count">الآيات المقروءة: %1$d</string>
+    <string name="settings_widget_clear_read">مسح سجل القراءة</string>
     <string name="settings_rerun_onboarding">إعادة تشغيل الإعداد الشخصي</string>
     <string name="settings_clear_cache">مسح الذاكرة المؤقتة</string>
     <string name="settings_search_language">ابحث عن لغة أو مترجم أو اسم</string>

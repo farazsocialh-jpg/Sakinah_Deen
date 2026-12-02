@@ -10,6 +10,8 @@ import com.sakinah.deen.ui.theme.SakinahPalette
 import com.sakinah.deen.ui.theme.ThemeMode
 import com.sakinah.deen.ui.theme.UserAppearanceConfig
 import com.sakinah.deen.ui.theme.UserObjective
+import com.sakinah.deen.ui.theme.WidgetFontFamily
+import com.sakinah.deen.ui.theme.WidgetTextScale
 import com.sakinah.deen.ui.theme.buildSakinahColorScheme
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
@@ -150,6 +152,29 @@ class AppearancePreferencesTest {
         assertEquals(ThemeMode.SYSTEM, loaded.themeMode)
         assertEquals(SakinahPalette.EMERALD_SANCTUARY, loaded.palette)
         assertEquals(FontScalePreset.STANDARD, loaded.fontScale)
+    }
+
+    @Test
+    fun widgetTypographyPersistsAndInvalidValuesFallBack() {
+        val fake = FakeSharedPreferences()
+        val store = AppearancePreferences(fake)
+        store.update {
+            it.copy(
+                widgetFontFamily = WidgetFontFamily.SERIF,
+                widgetTextScale = WidgetTextScale.LARGE
+            )
+        }
+        val reloaded = AppearancePreferences(fake).config.value
+        assertEquals(WidgetFontFamily.SERIF, reloaded.widgetFontFamily)
+        assertEquals(WidgetTextScale.LARGE, reloaded.widgetTextScale)
+
+        fake.edit()
+            .putString("widget_font_family", "WINGDINGS")
+            .putString("widget_text_scale", "ENORMOUS")
+            .apply()
+        val safe = AppearancePreferences(fake).config.value
+        assertEquals(WidgetFontFamily.SYSTEM, safe.widgetFontFamily)
+        assertEquals(WidgetTextScale.STANDARD, safe.widgetTextScale)
     }
 
     @Test

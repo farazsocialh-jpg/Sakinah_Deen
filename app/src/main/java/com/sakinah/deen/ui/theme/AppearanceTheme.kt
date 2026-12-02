@@ -213,6 +213,24 @@ enum class FontScalePreset(val label: String, val multiplier: Float) {
     MAXIMUM("Maximum", 2.00f)
 }
 
+/**
+ * System font families available to home-screen widgets. RemoteViews cannot embed a
+ * bundled font, so widgets map these names to Glance's system families.
+ */
+enum class WidgetFontFamily(val label: String) {
+    SYSTEM("System"),
+    SERIF("Serif"),
+    MONOSPACE("Monospace")
+}
+
+/** Widget-only text scale, independent of the in-app reading scale. */
+enum class WidgetTextScale(val label: String, val multiplier: Float) {
+    SMALL("Small", 0.85f),
+    STANDARD("Standard", 1.00f),
+    LARGE("Large", 1.18f),
+    EXTRA_LARGE("XL", 1.40f)
+}
+
 data class UserAppearanceConfig(
     val userName: String = "",
     val experienceLevel: String = "Practicing Muslim",
@@ -228,7 +246,9 @@ data class UserAppearanceConfig(
     val hadithReadingLayout: HadithReadingLayout = HadithReadingLayout.COMPACT_DROPDOWN,
     val onboardingCompleted: Boolean = false,
     val arabicFontSize: Int = 24,
-    val translationFontSize: Int = 16
+    val translationFontSize: Int = 16,
+    val widgetFontFamily: WidgetFontFamily = WidgetFontFamily.SYSTEM,
+    val widgetTextScale: WidgetTextScale = WidgetTextScale.STANDARD
 )
 
 fun buildSakinahColorScheme(palette: SakinahPalette, isDark: Boolean): ColorScheme = when (palette) {

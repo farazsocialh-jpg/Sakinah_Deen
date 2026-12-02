@@ -9,6 +9,8 @@ import com.sakinah.deen.ui.theme.SakinahPalette
 import com.sakinah.deen.ui.theme.ThemeMode
 import com.sakinah.deen.ui.theme.UserAppearanceConfig
 import com.sakinah.deen.ui.theme.UserObjective
+import com.sakinah.deen.ui.theme.WidgetFontFamily
+import com.sakinah.deen.ui.theme.WidgetTextScale
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -92,13 +94,13 @@ class AppearancePreferences internal constructor(
     )
 
     companion object {
-        private const val PREFS_NAME = "sakinah_appearance_preferences"
+        private const val PREFS_NAME = PreferenceKeys.APPEARANCE_PREFS
         private const val KEY_USER_NAME = "user_name"
         private const val KEY_EXPERIENCE_LEVEL = "experience_level"
         private const val KEY_OBJECTIVE = "user_objective"
-        private const val KEY_THEME_MODE = "theme_mode"
-        private const val KEY_PALETTE = "sakinah_palette"
-        private const val KEY_FONT_SCALE = "font_scale_preset"
+        private const val KEY_THEME_MODE = PreferenceKeys.THEME_MODE
+        private const val KEY_PALETTE = PreferenceKeys.PALETTE
+        private const val KEY_FONT_SCALE = PreferenceKeys.FONT_SCALE
         private const val KEY_FOCUS_MODE = "focus_mode_hide_distractions"
         private const val KEY_AUTO_HIDE_BARS = "auto_hide_bars_on_scroll"
         private const val KEY_PRAYER_GUIDE_GENDER = "prayer_guide_gender"
@@ -108,6 +110,8 @@ class AppearancePreferences internal constructor(
         private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
         private const val KEY_ARABIC_FONT_SIZE = "arabic_font_size"
         private const val KEY_TRANSLATION_FONT_SIZE = "translation_font_size"
+        private const val KEY_WIDGET_FONT_FAMILY = PreferenceKeys.WIDGET_FONT_FAMILY
+        private const val KEY_WIDGET_TEXT_SCALE = PreferenceKeys.WIDGET_TEXT_SCALE
     }
 
     private val _config = MutableStateFlow(load())
@@ -187,7 +191,9 @@ class AppearancePreferences internal constructor(
             arabicFontSize = prefs.getInt(KEY_ARABIC_FONT_SIZE, defaults.arabicFontSize)
                 .coerceIn(18, 36),
             translationFontSize = prefs.getInt(KEY_TRANSLATION_FONT_SIZE, defaults.translationFontSize)
-                .coerceIn(12, 24)
+                .coerceIn(12, 24),
+            widgetFontFamily = safeEnum(KEY_WIDGET_FONT_FAMILY, defaults.widgetFontFamily),
+            widgetTextScale = safeEnum(KEY_WIDGET_TEXT_SCALE, defaults.widgetTextScale)
         )
     }
 
@@ -208,6 +214,8 @@ class AppearancePreferences internal constructor(
             putBoolean(KEY_ONBOARDING_COMPLETED, value.onboardingCompleted)
             putInt(KEY_ARABIC_FONT_SIZE, value.arabicFontSize)
             putInt(KEY_TRANSLATION_FONT_SIZE, value.translationFontSize)
+            putString(KEY_WIDGET_FONT_FAMILY, value.widgetFontFamily.name)
+            putString(KEY_WIDGET_TEXT_SCALE, value.widgetTextScale.name)
         }
     }
 

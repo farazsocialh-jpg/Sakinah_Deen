@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
@@ -14,21 +17,26 @@ import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextAlign
-import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.sakinah.deen.MainActivity
+import com.sakinah.deen.R
 import com.sakinah.deen.widget.core.WidgetStateRepository
 import com.sakinah.deen.widget.core.WidgetSurface
-import com.sakinah.deen.widget.core.scaledSp
+import com.sakinah.deen.widget.core.textStyle
 import com.sakinah.deen.widget.core.widgetPalette
 
 class VerseCardWidget : GlanceAppWidget() {
@@ -55,21 +63,23 @@ private fun VerseCardUi(verse: VerseWidgetContent) {
         Row(modifier = GlanceModifier.fillMaxWidth()) {
             Text(
                 text = "VERSE",
-                style = TextStyle(
-                    fontSize = palette.scaledSp(10),
-                    color = ColorProvider(palette.primary),
-                    fontWeight = FontWeight.Bold
-                )
+                style = palette.textStyle(10, color = palette.primary, weight = FontWeight.Bold)
             )
             Spacer(modifier = GlanceModifier.defaultWeight())
             if (verse.isAvailable) {
                 Text(
                     text = verse.reference,
-                    style = TextStyle(
-                        fontSize = palette.scaledSp(11),
-                        color = ColorProvider(palette.muted)
-                    )
+                    style = palette.textStyle(11, color = palette.muted)
                 )
+                if (verse.isRead) {
+                    Spacer(modifier = GlanceModifier.width(4.dp))
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_widget_check),
+                        contentDescription = context.getString(R.string.widget_verse_already_read_cd),
+                        modifier = GlanceModifier.size(if (compact) 8.dp else 10.dp),
+                        colorFilter = ColorFilter.tint(ColorProvider(palette.primary))
+                    )
+                }
             }
         }
 
@@ -78,44 +88,51 @@ private fun VerseCardUi(verse: VerseWidgetContent) {
         if (!verse.isAvailable) {
             Text(
                 text = "Open Quran to download ayahs, then return to your widget.",
-                style = TextStyle(
-                    fontSize = palette.scaledSp(13),
-                    color = ColorProvider(palette.onSurface)
-                ),
+                style = palette.textStyle(13),
                 maxLines = 3
             )
             Spacer(modifier = GlanceModifier.height(6.dp))
             Text(
                 text = "OPEN QURAN",
                 modifier = GlanceModifier.clickable(openQuranAction()).padding(4.dp),
-                style = TextStyle(
-                    fontSize = palette.scaledSp(11),
-                    color = ColorProvider(palette.primary)
-                )
+                style = palette.textStyle(11, color = palette.primary)
             )
             return@WidgetSurface
         }
 
         // Navigation stays above the ayah so it is never clipped on a 2x2 widget.
-        Row(modifier = GlanceModifier.fillMaxWidth()) {
+        // The check button uses the same filled-circle/tick language as the Salah prayer
+        // check mark; tapping it records the ayah as read and advances in one step.
+        Row(
+            modifier = GlanceModifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
                 text = "◀ PREV",
                 modifier = GlanceModifier.clickable(VersePrevAction.action()).padding(4.dp),
-                style = TextStyle(
-                    fontSize = palette.scaledSp(11),
-                    color = ColorProvider(palette.primary),
-                    fontWeight = FontWeight.Bold
-                )
+                style = palette.textStyle(11, color = palette.primary, weight = FontWeight.Bold)
             )
+            Spacer(modifier = GlanceModifier.defaultWeight())
+            Box(
+                modifier = GlanceModifier
+                    .size(24.dp)
+                    .background(palette.primary)
+                    .cornerRadius(12.dp)
+                    .clickable(VerseMarkReadAction.action()),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    provider = ImageProvider(R.drawable.ic_widget_check),
+                    contentDescription = context.getString(R.string.widget_verse_mark_read_cd),
+                    modifier = GlanceModifier.size(13.dp),
+                    colorFilter = ColorFilter.tint(ColorProvider(palette.onPrimary))
+                )
+            }
             Spacer(modifier = GlanceModifier.defaultWeight())
             Text(
                 text = "NEXT ▶",
                 modifier = GlanceModifier.clickable(VerseNextAction.action()).padding(4.dp),
-                style = TextStyle(
-                    fontSize = palette.scaledSp(11),
-                    color = ColorProvider(palette.primary),
-                    fontWeight = FontWeight.Bold
-                )
+                style = palette.textStyle(11, color = palette.primary, weight = FontWeight.Bold)
             )
         }
 
@@ -125,11 +142,13 @@ private fun VerseCardUi(verse: VerseWidgetContent) {
             modifier = GlanceModifier
                 .fillMaxWidth()
                 .clickable(openAyahAction(verse.surahNumber, verse.ayahNumber)),
-            style = TextStyle(
-                fontSize = palette.scaledSp(if (compact) 17 else 20),
-                color = ColorProvider(palette.onSurface),
-                textAlign = TextAlign.Right,
-                fontWeight = FontWeight.Medium
+            style = palette.textStyle(
+                if (compact) 17 else 20,
+                weight = FontWeight.Medium,
+                align = androidx.glance.text.TextAlign.Right,
+                // Bundled Arabic faces cannot be embedded in RemoteViews; keep the system
+                // face so Uthmani diacritics are shaped correctly.
+                fontFamily = null
             ),
             maxLines = if (compact) 3 else 5
         )
@@ -139,10 +158,7 @@ private fun VerseCardUi(verse: VerseWidgetContent) {
             Text(
                 text = verse.translation,
                 modifier = GlanceModifier.fillMaxWidth(),
-                style = TextStyle(
-                    fontSize = palette.scaledSp(12),
-                    color = ColorProvider(palette.muted)
-                ),
+                style = palette.textStyle(12, color = palette.muted),
                 maxLines = 2
             )
         }
@@ -150,10 +166,7 @@ private fun VerseCardUi(verse: VerseWidgetContent) {
         Spacer(modifier = GlanceModifier.height(4.dp))
         Text(
             text = verse.surahName,
-            style = TextStyle(
-                fontSize = palette.scaledSp(10),
-                color = ColorProvider(palette.muted)
-            ),
+            style = palette.textStyle(10, color = palette.muted),
             maxLines = 1
         )
     }

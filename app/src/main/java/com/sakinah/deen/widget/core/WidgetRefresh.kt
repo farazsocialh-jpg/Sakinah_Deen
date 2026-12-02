@@ -12,7 +12,10 @@ import com.sakinah.deen.widget.prayer.PrayerPulseReceiver
 import com.sakinah.deen.widget.prayer.PrayerPulseWidget
 import com.sakinah.deen.widget.verse.VerseCardReceiver
 import com.sakinah.deen.widget.verse.VerseCardWidget
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -34,6 +37,35 @@ internal object WidgetRefresh {
     suspend fun timeSensitive(context: Context) = withContext(Dispatchers.IO) {
         repaint(context, PrayerPulseWidget(), PrayerPulseReceiver::class.java)
         repaint(context, HijriCardWidget(), HijriCardReceiver::class.java)
+    }
+
+    /** Repaints all widgets in one IO context (no nested context switches). */
+    suspend fun all(context: Context) = withContext(Dispatchers.IO) {
+        repaint(context, VerseCardWidget(), VerseCardReceiver::class.java)
+        repaint(context, PrayerPulseWidget(), PrayerPulseReceiver::class.java)
+        repaint(context, HijriCardWidget(), HijriCardReceiver::class.java)
+    }
+
+    /**
+     * Fire-and-forget entry point for preference observers and UI actions that are not
+     * already inside a coroutine. Always uses the application context.
+     */
+    private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun requestVerse(context: Context) {
+        val app = context.applicationContext
+        requestScope.launch {
+            runCatching { verse(app) }
+                .onFailure { Log.w(TAG, "Could not request verse widget refresh", it) }
+        }
+    }
+
+    fun requestAll(context: Context) {
+        val app = context.applicationContext
+        requestScope.launch {
+            runCatching { all(app) }
+                .onFailure { Log.w(TAG, "Could not request widget refresh", it) }
+        }
     }
 
     /** Repaint only the instances that actually belong to [receiver]. */
