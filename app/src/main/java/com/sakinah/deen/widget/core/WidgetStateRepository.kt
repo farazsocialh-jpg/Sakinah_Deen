@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -24,8 +25,16 @@ class WidgetStateRepository(context: Context) {
 
     private val appContext = context.applicationContext
 
-    suspend fun verseCursor(): Long =
-        appContext.widgetStateStore.data.map { it[VERSE_CURSOR] ?: 0L }.first()
+    suspend fun verseCursor(): Long = verseCursorUpdates.first()
+
+    /**
+     * The cursor as a stream. Glance does not restart `provideGlance` while a widget session is
+     * alive (up to ~45s, and every tap extends it), so the widget composition observes this
+     * instead of a one-shot read; otherwise a tap would move the cursor while the widget kept
+     * rendering the verse captured when the session started.
+     */
+    val verseCursorUpdates: Flow<Long> =
+        appContext.widgetStateStore.data.map { it[VERSE_CURSOR] ?: 0L }
 
     /** Moves the cursor by [delta]; negative values walk backwards through the Quran. */
     suspend fun moveVerseCursor(delta: Int): Long {

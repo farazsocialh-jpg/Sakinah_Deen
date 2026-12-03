@@ -2,6 +2,8 @@ package com.sakinah.deen.widget.verse
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.ColorFilter
@@ -34,10 +36,10 @@ import androidx.glance.text.Text
 import androidx.glance.unit.ColorProvider
 import com.sakinah.deen.MainActivity
 import com.sakinah.deen.R
-import com.sakinah.deen.widget.core.WidgetStateRepository
 import com.sakinah.deen.widget.core.WidgetSurface
 import com.sakinah.deen.widget.core.textStyle
 import com.sakinah.deen.widget.core.widgetPalette
+import kotlinx.coroutines.flow.first
 
 class VerseCardWidget : GlanceAppWidget() {
 
@@ -46,9 +48,15 @@ class VerseCardWidget : GlanceAppWidget() {
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val cursor = WidgetStateRepository(context).verseCursor()
-        val verse = loadVerseContent(context, cursor)
-        provideContent { VerseCardUi(verse) }
+        // Glance does not restart provideGlance while a widget session is alive (~45s, extended by
+        // every tap), so a one-shot load would never change. Seed the first frame, then observe the
+        // widget state from inside the composition so taps recompose the ayah.
+        val updates = verseContentUpdates(context)
+        val initial = updates.first()
+        provideContent {
+            val verse by updates.collectAsState(initial = initial)
+            VerseCardUi(verse)
+        }
     }
 }
 

@@ -5,6 +5,10 @@ import com.sakinah.deen.network.IslamicDataRepository
 import com.sakinah.deen.widget.core.WidgetCursorMath
 import com.sakinah.deen.widget.core.WidgetDependencies
 import com.sakinah.deen.widget.core.WidgetStateRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 internal data class VerseWidgetContent(
     val reference: String,
@@ -28,6 +32,19 @@ internal data class VerseWidgetContent(
             ayahNumber = 0
         )
     }
+}
+
+/**
+ * Content for the current cursor, re-emitted whenever the widget state changes. Collecting this
+ * inside the composition is what repaints the ayah after a Next/Prev/check tap, because Glance
+ * does not restart `provideGlance` while a widget session is alive.
+ */
+internal fun verseContentUpdates(context: Context): Flow<VerseWidgetContent> {
+    val repository = WidgetStateRepository(context)
+    return repository.verseCursorUpdates
+        .map { cursor -> loadVerseContent(context, cursor) }
+        .catch { emit(VerseWidgetContent.unavailable()) }
+        .distinctUntilChanged()
 }
 
 /**
