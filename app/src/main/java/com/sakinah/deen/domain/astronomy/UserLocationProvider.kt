@@ -17,12 +17,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.coroutines.resume
-import kotlin.math.asin
-import kotlin.math.cos
-import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.math.sqrt
-import kotlin.math.toRadians
+
 
 data class ResolvedLocation(
     val latitude: Double,
@@ -319,11 +314,15 @@ object LocationDistance {
         ) {
             return Double.POSITIVE_INFINITY
         }
-        val deltaLat = (otherLatitude - latitude).toRadians()
-        val deltaLon = (otherLongitude - longitude).toRadians()
-        val a = (deltaLat / 2).sin().pow(2) +
-            latitude.toRadians().cos() * otherLatitude.toRadians().cos() *(deltaLon / 2).sin().pow(2)
-        return 2 * EARTH_RADIUS_METERS * a.coerceIn(0.0, 1.0).sqrt().asin()
+        val deltaLat = Math.toRadians(otherLatitude - latitude)
+        val deltaLon = Math.toRadians(otherLongitude - longitude)
+        val lat1 = Math.toRadians(latitude)
+        val lat2 = Math.toRadians(otherLatitude)
+        val sinDLat = Math.sin(deltaLat / 2.0)
+        val sinDLon = Math.sin(deltaLon / 2.0)
+        val a = sinDLat * sinDLat +
+            Math.cos(lat1) * Math.cos(lat2) * sinDLon * sinDLon
+        return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(a.coerceIn(0.0, 1.0)))
     }
 
     fun isSignificantMove(

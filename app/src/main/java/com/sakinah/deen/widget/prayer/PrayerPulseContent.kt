@@ -75,6 +75,7 @@ internal suspend fun loadPrayerContent(context: Context): PrayerWidgetContent {
                 madhhab = prefs.madhhab,
                 zoneId = zone,
                 adjustments = prefs.prayerAdjustments,
+                countryCode = prefs.locationCountryCode,
                 highLatitudeRule = prefs.highLatitudeRule
             )
         }

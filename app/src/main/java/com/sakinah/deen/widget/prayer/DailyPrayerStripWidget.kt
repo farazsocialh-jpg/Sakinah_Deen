@@ -82,6 +82,7 @@ private suspend fun loadStripState(context: Context): PrayerStripState {
             madhhab = prefs.madhhab,
             zoneId = zone,
             adjustments = prefs.prayerAdjustments,
+            countryCode = prefs.locationCountryCode,
             highLatitudeRule = prefs.highLatitudeRule
         )
     }?.times.orEmpty()
