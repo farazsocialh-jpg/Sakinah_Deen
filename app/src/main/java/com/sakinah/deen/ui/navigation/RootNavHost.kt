@@ -311,6 +311,7 @@ fun RootNavHost(
             "ai_scholar", "scholar" -> SakinahScreen.AiScholar
             "hadith" -> SakinahScreen.Hadith
             "salah", "prayer" -> SakinahScreen.DailySalah
+            "qibla" -> SakinahScreen.Qibla
             "tools" -> SakinahScreen.ToolsHub
             "wealth" -> SakinahScreen.Wealth
             else -> null

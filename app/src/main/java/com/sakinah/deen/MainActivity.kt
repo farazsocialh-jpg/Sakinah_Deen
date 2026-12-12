@@ -177,6 +177,7 @@ class MainActivity : ComponentActivity() {
             "hadith",
             "salah",
             "prayer",
+            "qibla",
             "travel",
             "tools",
             "wealth",
