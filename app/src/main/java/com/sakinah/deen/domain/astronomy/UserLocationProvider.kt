@@ -18,7 +18,6 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.coroutines.resume
 
-
 data class ResolvedLocation(
     val latitude: Double,
     val longitude: Double,
