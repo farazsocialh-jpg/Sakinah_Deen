@@ -396,11 +396,11 @@ class SalahViewModel(
                 // The indicator is owned here so a failed or empty refresh cannot leave it
                 // spinning forever in the UI.
                 _uiState.update { it.copy(isRefreshing = true) }
-                if (_uiState.value.isManualLocation) {
-                    loadDailySchedule()
-                } else {
-                    checkAndRefreshLocation(forceFresh = true)
-                }
+                // Always try a fresh GPS/network fix on swipe-down. When the user has a manual
+                // city locked, checkAndRefreshLocation() keeps that lock and only reloads the
+                // schedule (see its isManualLocation guard), so a deliberate city pick is
+                // never silently overridden; "Use GPS / Auto-detect" is the way to release it.
+                checkAndRefreshLocation(forceFresh = true)
             }
             is SalahUiIntent.RecalculateToday -> {
                 _uiState.update { it.copy(isRefreshing = true) }
@@ -465,7 +465,7 @@ class SalahViewModel(
             is SalahUiIntent.UseGpsLocation -> {
                 preferences?.isManualLocation = false
                 _uiState.update { it.copy(isManualLocation = false) }
-                checkAndRefreshLocation()
+                checkAndRefreshLocation(forceFresh = true)
             }
             is SalahUiIntent.SetHomeLocationFromCurrent -> {
                 val coords = SafarPolicy.sanitize(_uiState.value.userCoordinates)
