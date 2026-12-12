@@ -399,7 +399,7 @@ class SalahViewModel(
                 if (_uiState.value.isManualLocation) {
                     loadDailySchedule()
                 } else {
-                    checkAndRefreshLocation()
+                    checkAndRefreshLocation(forceFresh = true)
                 }
             }
             is SalahUiIntent.RecalculateToday -> {
@@ -525,7 +525,7 @@ class SalahViewModel(
         }
     }
 
-    private fun checkAndRefreshLocation() {
+    private fun checkAndRefreshLocation(forceFresh: Boolean = false) {
         val zoneNow = _uiState.value.timeZoneId
         updateDateLabels(zoneNow)
         observeTodaySalahRecords(currentLocationLocalDate(zoneNow).toEpochDay())
@@ -546,7 +546,7 @@ class SalahViewModel(
         }
 
         viewModelScope.launch {
-            val resolved = runCatching { locationProvider.getFreshOrCachedLocation() }.getOrNull()
+            val resolved = runCatching { locationProvider.getFreshOrCachedLocation(forceFresh = forceFresh) }.getOrNull()
             if (resolved == null) {
                 // Resolution failed outright. Without any real coordinates, stay in the
                 // pending state instead of rendering Makkah times in the device timezone.

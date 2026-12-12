@@ -104,12 +104,12 @@ class UserLocationProvider(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    suspend fun getFreshOrCachedLocation(): ResolvedLocation {
+    suspend fun getFreshOrCachedLocation(forceFresh: Boolean = false): ResolvedLocation {
         if (!hasLocationPermission()) {
             return getCachedLocation() ?: DEFAULT_MAKKAH
         }
 
-        val freshCoords: Triple<Double, Double, Float?>? = requestFreshCoordinates()
+        val freshCoords: Triple<Double, Double, Float?>? = requestFreshCoordinates(forceFresh)
         return if (freshCoords != null) {
             val (lat, lon, accuracy) = freshCoords
             val area = areaForFix(lat, lon, getCachedLocation())
@@ -132,10 +132,20 @@ class UserLocationProvider(private val context: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    private suspend fun requestFreshCoordinates(): Triple<Double, Double, Float?>? =
+    private suspend fun requestFreshCoordinates(
+        forceFresh: Boolean = false
+    ): Triple<Double, Double, Float?>? {
+        if (!forceFresh) {
+            val last = awaitLastLocationIfRecent()
+            if (last != null) return last
+        }
+        return awaitCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY)
+            ?: awaitCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun awaitLastLocationIfRecent(): Triple<Double, Double, Float?>? =
         suspendCancellableCoroutine { cont ->
-            val tokenSource = CancellationTokenSource()
-            cont.invokeOnCancellation { tokenSource.cancel() }
             try {
                 fusedClient.lastLocation.addOnSuccessListener { loc ->
                     if (!cont.isActive) return@addOnSuccessListener
@@ -143,18 +153,31 @@ class UserLocationProvider(private val context: Context) {
                     if (loc != null && age in 0..LAST_LOCATION_MAX_AGE_MS) {
                         cont.resume(Triple(loc.latitude, loc.longitude, loc.accuracy))
                     } else {
-                        fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
-                            .addOnSuccessListener { fresh ->
-                                if (cont.isActive) {
-                                    cont.resume(fresh?.let { Triple(it.latitude, it.longitude, it.accuracy) })
-                                }
-                            }
-                            .addOnFailureListener { if (cont.isActive) cont.resume(null) }
-                            .addOnCanceledListener { if (cont.isActive) cont.resume(null) }
+                        cont.resume(null)
                     }
                 }.addOnFailureListener {
                     if (cont.isActive) cont.resume(null)
                 }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                if (cont.isActive) cont.resume(null)
+            }
+        }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun awaitCurrentLocation(priority: Int): Triple<Double, Double, Float?>? =
+        suspendCancellableCoroutine { cont ->
+            val tokenSource = CancellationTokenSource()
+            cont.invokeOnCancellation { tokenSource.cancel() }
+            try {
+                fusedClient.getCurrentLocation(priority, tokenSource.token)
+                    .addOnSuccessListener { fresh ->
+                        if (cont.isActive) {
+                            cont.resume(fresh?.let { Triple(it.latitude, it.longitude, it.accuracy) })
+                        }
+                    }
+                    .addOnFailureListener { if (cont.isActive) cont.resume(null) }
+                    .addOnCanceledListener { if (cont.isActive) cont.resume(null) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 if (cont.isActive) cont.resume(null)
