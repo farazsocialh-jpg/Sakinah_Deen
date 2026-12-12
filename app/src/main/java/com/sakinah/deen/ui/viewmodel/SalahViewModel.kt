@@ -422,7 +422,9 @@ class SalahViewModel(
                     hasPermission = hasPermission,
                     previousSystemZone = lastKnownSystemZone,
                     currentSystemZone = currentZone,
-                    isManualLocation = _uiState.value.isManualLocation
+                    isManualLocation = _uiState.value.isManualLocation,
+                    // A fix saved hours ago (or before a flight) must not stay "current".
+                    cachedLocationStale = preferences?.isLocationStale() == true
                 )
                 lastKnownPermission = hasPermission
                 lastKnownSystemZone = currentZone
@@ -438,9 +440,14 @@ class SalahViewModel(
                     SalahRefreshReason.SYSTEM_ZONE_CHANGED -> {
                         if (!_uiState.value.isManualLocation) {
                             _uiState.update { it.copy(timeZoneId = currentZone, timeZoneAbbr = TimeZoneResolver.shortAbbreviation(currentZone)) }
+                            // A new device zone usually means travel: re-resolve the fix so the
+                            // city, country and its authority follow, not only the clock.
+                            checkAndRefreshLocation()
+                        } else {
+                            loadDailySchedule()
                         }
-                        loadDailySchedule()
                     }
+                    SalahRefreshReason.LOCATION_STALE -> checkAndRefreshLocation()
                     SalahRefreshReason.NONE -> Unit
                 }
                 syncExactAlarmWarning()

@@ -41,9 +41,11 @@ internal data class VerseWidgetContent(
  */
 internal fun verseContentUpdates(context: Context): Flow<VerseWidgetContent> {
     val repository = WidgetStateRepository(context)
-    return repository.verseCursorUpdates
-        .map { cursor -> loadVerseContent(context, cursor) }
-        .catch { emit(VerseWidgetContent.unavailable()) }
+    return repository.verseStateUpdates
+        .map { state ->
+            runCatching { loadVerseContent(context, state.cursor, state.readVerseKeys) }
+                .getOrElse { VerseWidgetContent.unavailable() }
+        }
         .distinctUntilChanged()
 }
 
@@ -59,7 +61,11 @@ internal fun preferredTranslationId(readerId: Int?, fallbackId: Int): Int =
  * hand-picked list. Wrapping is mathematical, so the cursor can grow for the life of the
  * install without ever running off the end of the Quran.
  */
-internal suspend fun loadVerseContent(context: Context, cursor: Long): VerseWidgetContent {
+internal suspend fun loadVerseContent(
+    context: Context,
+    cursor: Long,
+    readKeys: Set<String>? = null
+): VerseWidgetContent {
     val dao = WidgetDependencies.quranDao(context) ?: return VerseWidgetContent.unavailable()
     val total = runCatching { dao.countAllAyahs() }.getOrDefault(0)
     if (total <= 0) return VerseWidgetContent.unavailable()
@@ -80,9 +86,11 @@ internal suspend fun loadVerseContent(context: Context, cursor: Long): VerseWidg
 
     val verseKey = ayah.verseKey.takeIf { it.isNotBlank() }
         ?: "${ayah.surahNumber}:${ayah.ayahNumber}"
-    val isRead = runCatching {
-        WidgetStateRepository(context).isVerseRead(verseKey)
-    }.getOrDefault(false)
+    val isRead = if (readKeys != null) {
+        verseKey in readKeys
+    } else {
+        runCatching { WidgetStateRepository(context).isVerseRead(verseKey) }.getOrDefault(false)
+    }
 
     return VerseWidgetContent(
         reference = verseKey,

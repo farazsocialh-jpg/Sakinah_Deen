@@ -108,38 +108,42 @@ private fun VerseCardUi(verse: VerseWidgetContent) {
             return@WidgetSurface
         }
 
-        // Navigation stays above the ayah so it is never clipped on a 2x2 widget.
-        // The check button uses the same filled-circle/tick language as the Salah prayer
-        // check mark; tapping it records the ayah as read and advances in one step.
+        val readBg = if (verse.isRead) palette.primary else palette.surface
+        val readTint = if (verse.isRead) palette.onPrimary else palette.primary
+
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "◀ PREV",
-                modifier = GlanceModifier.clickable(VersePrevAction.action()).padding(4.dp),
+                modifier = GlanceModifier
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .clickable(VersePrevAction.action()),
                 style = palette.textStyle(11, color = palette.primary, weight = FontWeight.Bold)
             )
             Spacer(modifier = GlanceModifier.defaultWeight())
             Box(
                 modifier = GlanceModifier
-                    .size(24.dp)
-                    .background(palette.primary)
-                    .cornerRadius(12.dp)
+                    .size(32.dp)
+                    .background(readBg)
+                    .cornerRadius(16.dp)
                     .clickable(VerseMarkReadAction.action()),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     provider = ImageProvider(R.drawable.ic_widget_check),
                     contentDescription = context.getString(R.string.widget_verse_mark_read_cd),
-                    modifier = GlanceModifier.size(13.dp),
-                    colorFilter = ColorFilter.tint(ColorProvider(palette.onPrimary))
+                    modifier = GlanceModifier.size(16.dp),
+                    colorFilter = ColorFilter.tint(ColorProvider(readTint))
                 )
             }
             Spacer(modifier = GlanceModifier.defaultWeight())
             Text(
                 text = "NEXT ▶",
-                modifier = GlanceModifier.clickable(VerseNextAction.action()).padding(4.dp),
+                modifier = GlanceModifier
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .clickable(VerseNextAction.action()),
                 style = palette.textStyle(11, color = palette.primary, weight = FontWeight.Bold)
             )
         }

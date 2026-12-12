@@ -1,6 +1,7 @@
 package com.sakinah.deen
 
 import com.sakinah.deen.data.model.PrayerType
+import com.sakinah.deen.domain.astronomy.LocationDistance
 import com.sakinah.deen.domain.astronomy.ResolvedLocation
 import com.sakinah.deen.domain.astronomy.UserLocationProvider
 import com.sakinah.deen.ui.viewmodel.SalahViewModel
@@ -44,6 +45,29 @@ class LocationFreshnessAndFallbackTest {
         )
         assertNull(location.ageMillis(1_800_000_000_000L))
         assertFalse(location.isStale(nowMillis = 1_800_000_000_000L))
+    }
+
+    @Test
+    fun aRealMoveIsANewPlaceButSmallDriftIsNot() {
+        val doha = 25.2854 to 51.5310
+        val islamabad = 33.6844 to 73.0479
+        val dohaDrift = 25.3000 to 51.5400
+
+        assertTrue(
+            LocationDistance.isSignificantMove(
+                doha.first, doha.second, islamabad.first, islamabad.second
+            )
+        )
+        assertFalse(
+            LocationDistance.isSignificantMove(
+                doha.first, doha.second, dohaDrift.first, dohaDrift.second
+            )
+        )
+    }
+
+    @Test
+    fun unknownCoordinatesCountAsANewPlace() {
+        assertTrue(LocationDistance.isSignificantMove(Double.NaN, 51.5, 33.6, 73.0))
     }
 
     @Test

@@ -8,8 +8,12 @@ import androidx.glance.appwidget.AppWidgetId
 import androidx.glance.appwidget.GlanceAppWidget
 import com.sakinah.deen.widget.hijri.HijriCardReceiver
 import com.sakinah.deen.widget.hijri.HijriCardWidget
+import com.sakinah.deen.widget.prayer.DailyPrayerStripReceiver
+import com.sakinah.deen.widget.prayer.DailyPrayerStripWidget
 import com.sakinah.deen.widget.prayer.PrayerPulseReceiver
 import com.sakinah.deen.widget.prayer.PrayerPulseWidget
+import com.sakinah.deen.widget.qibla.QiblaCardReceiver
+import com.sakinah.deen.widget.qibla.QiblaCardWidget
 import com.sakinah.deen.widget.verse.VerseCardReceiver
 import com.sakinah.deen.widget.verse.VerseCardWidget
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +41,7 @@ internal object WidgetRefresh {
     suspend fun timeSensitive(context: Context) = withContext(Dispatchers.IO) {
         repaint(context, PrayerPulseWidget(), PrayerPulseReceiver::class.java)
         repaint(context, HijriCardWidget(), HijriCardReceiver::class.java)
+        repaint(context, DailyPrayerStripWidget(), DailyPrayerStripReceiver::class.java)
     }
 
     /** Repaints all widgets in one IO context (no nested context switches). */
@@ -44,6 +49,8 @@ internal object WidgetRefresh {
         repaint(context, VerseCardWidget(), VerseCardReceiver::class.java)
         repaint(context, PrayerPulseWidget(), PrayerPulseReceiver::class.java)
         repaint(context, HijriCardWidget(), HijriCardReceiver::class.java)
+        repaint(context, DailyPrayerStripWidget(), DailyPrayerStripReceiver::class.java)
+        repaint(context, QiblaCardWidget(), QiblaCardReceiver::class.java)
     }
 
     /**

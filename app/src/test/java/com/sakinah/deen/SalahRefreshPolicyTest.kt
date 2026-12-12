@@ -17,13 +17,15 @@ class SalahRefreshPolicyTest {
         hasPermission: Boolean = true,
         previousZone: String? = "Europe/London",
         currentZone: String? = "Europe/London",
-        manual: Boolean = false
+        manual: Boolean = false,
+        stale: Boolean = false
     ) = SalahRefreshPolicy.decide(
         hadPermission = hadPermission,
         hasPermission = hasPermission,
         previousSystemZone = previousZone,
         currentSystemZone = currentZone,
-        isManualLocation = manual
+        isManualLocation = manual,
+        cachedLocationStale = stale
     )
 
     @Test
@@ -72,6 +74,32 @@ class SalahRefreshPolicyTest {
         assertEquals(
             SalahRefreshReason.NONE,
             decide(currentZone = "Asia/Qatar", manual = true)
+        )
+    }
+
+    @Test
+    fun staleFixWithoutAZoneChange_refreshes() {
+        assertEquals(SalahRefreshReason.LOCATION_STALE, decide(stale = true))
+    }
+
+    @Test
+    fun staleFixWithAManualCity_doesNothing() {
+        assertEquals(SalahRefreshReason.NONE, decide(stale = true, manual = true))
+    }
+
+    @Test
+    fun staleFixWithoutPermission_doesNothing() {
+        assertEquals(
+            SalahRefreshReason.NONE,
+            decide(hadPermission = false, hasPermission = false, stale = true)
+        )
+    }
+
+    @Test
+    fun zoneChangeWinsOverAStaleFix() {
+        assertEquals(
+            SalahRefreshReason.SYSTEM_ZONE_CHANGED,
+            decide(currentZone = "Asia/Karachi", stale = true)
         )
     }
 

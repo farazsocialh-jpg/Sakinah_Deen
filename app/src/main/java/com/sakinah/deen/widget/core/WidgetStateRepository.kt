@@ -15,6 +15,11 @@ private val Context.widgetStateStore by preferencesDataStore(name = "imancore_wi
 private val VERSE_CURSOR = longPreferencesKey("verse_cursor")
 private val READ_VERSES = stringSetPreferencesKey("read_verse_keys")
 
+data class VerseCursorState(
+    val cursor: Long = 0L,
+    val readVerseKeys: Set<String> = emptySet()
+)
+
 /**
  * The single durable source of truth for mutable widget state.
  *
@@ -27,14 +32,18 @@ class WidgetStateRepository(context: Context) {
 
     suspend fun verseCursor(): Long = verseCursorUpdates.first()
 
-    /**
-     * The cursor as a stream. Glance does not restart `provideGlance` while a widget session is
-     * alive (up to ~45s, and every tap extends it), so the widget composition observes this
-     * instead of a one-shot read; otherwise a tap would move the cursor while the widget kept
-     * rendering the verse captured when the session started.
-     */
+    /** Observes only the cursor position (kept for callers that do not need read marks). */
     val verseCursorUpdates: Flow<Long> =
         appContext.widgetStateStore.data.map { it[VERSE_CURSOR] ?: 0L }
+
+    /** Observes both cursor position and read marks so toggling read always recomposes. */
+    val verseStateUpdates: Flow<VerseCursorState> =
+        appContext.widgetStateStore.data.map { prefs ->
+            VerseCursorState(
+                cursor = prefs[VERSE_CURSOR] ?: 0L,
+                readVerseKeys = prefs[READ_VERSES] ?: emptySet()
+            )
+        }
 
     /** Moves the cursor by [delta]; negative values walk backwards through the Quran. */
     suspend fun moveVerseCursor(delta: Int): Long {
@@ -56,6 +65,22 @@ class WidgetStateRepository(context: Context) {
         appContext.widgetStateStore.edit { prefs ->
             prefs[READ_VERSES] = (prefs[READ_VERSES] ?: emptySet()) + verseKey
         }
+    }
+
+    suspend fun toggleVerseRead(verseKey: String): Boolean {
+        if (verseKey.isBlank()) return false
+        var nowRead = false
+        appContext.widgetStateStore.edit { prefs ->
+            val current = prefs[READ_VERSES] ?: emptySet()
+            if (verseKey in current) {
+                prefs[READ_VERSES] = current - verseKey
+                nowRead = false
+            } else {
+                prefs[READ_VERSES] = current + verseKey
+                nowRead = true
+            }
+        }
+        return nowRead
     }
 
     suspend fun readVerseCount(): Int =

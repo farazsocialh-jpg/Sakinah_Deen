@@ -18,7 +18,10 @@ enum class SalahRefreshReason {
     PERMISSION_REVOKED,
 
     /** The device timezone changed (flight, manual clock change, DST). */
-    SYSTEM_ZONE_CHANGED
+    SYSTEM_ZONE_CHANGED,
+
+    /** The saved fix is older than the freshness window and must be re-resolved. */
+    LOCATION_STALE
 }
 
 object SalahRefreshPolicy {
@@ -31,13 +34,16 @@ object SalahRefreshPolicy {
      * @param currentSystemZone the device's default zone id now.
      * @param isManualLocation true when the reader picked a city, in which case the device
      *   zone is irrelevant to the prayer table (the saved location zone wins).
+     * @param cachedLocationStale true when the saved GPS fix is older than the freshness
+     *   window, so an app that travelled without a zone change still needs a new fix.
      */
     fun decide(
         hadPermission: Boolean,
         hasPermission: Boolean,
         previousSystemZone: String?,
         currentSystemZone: String?,
-        isManualLocation: Boolean
+        isManualLocation: Boolean,
+        cachedLocationStale: Boolean = false
     ): SalahRefreshReason {
         if (!hadPermission && hasPermission) return SalahRefreshReason.PERMISSION_GRANTED
         if (hadPermission && !hasPermission) return SalahRefreshReason.PERMISSION_REVOKED
@@ -45,6 +51,9 @@ object SalahRefreshPolicy {
             !currentSystemZone.isNullOrBlank() &&
             previousSystemZone != currentSystemZone
         if (zoneChanged && !isManualLocation) return SalahRefreshReason.SYSTEM_ZONE_CHANGED
+        if (cachedLocationStale && hasPermission && !isManualLocation) {
+            return SalahRefreshReason.LOCATION_STALE
+        }
         return SalahRefreshReason.NONE
     }
 }

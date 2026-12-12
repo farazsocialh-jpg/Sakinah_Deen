@@ -9,4 +9,6 @@
     <string name="widget_prayer_description">The next prayer time and a live countdown.</string>
     <string name="widget_hijri_label">Hijri Card</string>
     <string name="widget_hijri_description">Today\'s Hijri and Gregorian dates.</string>
+    <string name="widget_qibla_label">Qibla Card</string>
+    <string name="widget_qibla_description">Qibla bearing and distance to Makkah.</string>
 </resources>

@@ -17,6 +17,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.coroutines.resume
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.toRadians
 
 data class ResolvedLocation(
     val latitude: Double,
@@ -112,7 +118,7 @@ class UserLocationProvider(private val context: Context) {
         val freshCoords: Triple<Double, Double, Float?>? = requestFreshCoordinates()
         return if (freshCoords != null) {
             val (lat, lon, accuracy) = freshCoords
-            val area = resolveArea(lat, lon)
+            val area = areaForFix(lat, lon, getCachedLocation())
             val resolved = ResolvedLocation(
                 latitude = lat,
                 longitude = lon,
@@ -160,6 +166,29 @@ class UserLocationProvider(private val context: Context) {
                 if (cont.isActive) cont.resume(null)
             }
         }
+
+    /**
+     * Names for a fresh fix. A small drift inside the same place reuses the saved city and
+     * country; a real move is re-geocoded so the header and the country's authority follow
+     * the reader instead of staying on the old country.
+     */
+    private suspend fun areaForFix(
+        latitude: Double,
+        longitude: Double,
+        cached: ResolvedLocation?
+    ): AreaNames {
+        val reuse = cached != null &&
+            cached.cityName.isNotBlank() &&
+            cached.countryCode.isNotBlank() &&
+            !LocationDistance.isSignificantMove(
+                cached.latitude, cached.longitude, latitude, longitude
+            )
+        return if (reuse) {
+            AreaNames(cached!!.cityName, cached.countryName, cached.countryCode)
+        } else {
+            resolveArea(latitude, longitude)
+        }
+    }
 
     suspend fun resolveCityName(latitude: Double, longitude: Double): Pair<String, String> {
         val area = resolveArea(latitude, longitude)
@@ -266,6 +295,44 @@ class UserLocationProvider(private val context: Context) {
         }
         return true
     }
+}
+
+/**
+ * Great-circle distance between fixes, used to decide whether a new fix is a new place.
+ * Pure Kotlin so the threshold can be unit tested without Android.
+ */
+object LocationDistance {
+
+    /** A move of this many metres or more is a new place: re-geocode and re-map the method. */
+    const val SIGNIFICANT_MOVE_METERS: Double = 5_000.0
+
+    private const val EARTH_RADIUS_METERS = 6_371_000.0
+
+    fun metersBetween(
+        latitude: Double,
+        longitude: Double,
+        otherLatitude: Double,
+        otherLongitude: Double
+    ): Double {
+        if (!latitude.isFinite() || !longitude.isFinite() ||
+            !otherLatitude.isFinite() || !otherLongitude.isFinite()
+        ) {
+            return Double.POSITIVE_INFINITY
+        }
+        val deltaLat = (otherLatitude - latitude).toRadians()
+        val deltaLon = (otherLongitude - longitude).toRadians()
+        val a = (deltaLat / 2).sin().pow(2) +
+            latitude.toRadians().cos() * otherLatitude.toRadians().cos() *(deltaLon / 2).sin().pow(2)
+        return 2 * EARTH_RADIUS_METERS * a.coerceIn(0.0, 1.0).sqrt().asin()
+    }
+
+    fun isSignificantMove(
+        latitude: Double,
+        longitude: Double,
+        otherLatitude: Double,
+        otherLongitude: Double
+    ): Boolean = metersBetween(latitude, longitude, otherLatitude, otherLongitude) >=
+        SIGNIFICANT_MOVE_METERS
 }
 
 /** Reverse-geocoded place names for a coordinate pair. */

@@ -107,6 +107,30 @@
                 android:resource="@xml/hijri_card_widget_info" />
         </receiver>
 
+        <receiver
+            android:name=".widget.prayer.DailyPrayerStripReceiver"
+            android:exported="false"
+            android:label="@string/widget_prayer_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/daily_prayer_strip_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.qibla.QiblaCardReceiver"
+            android:exported="false"
+            android:label="@string/widget_qibla_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/qibla_card_widget_info" />
+        </receiver>
+
         <!-- Firebase Cloud Messaging -->
         <service
             android:name=".service.SakinahFirebaseMessagingService"
