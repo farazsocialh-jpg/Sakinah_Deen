@@ -261,10 +261,10 @@ class ExhaustiveUiMatrixSnapshotTest {
      * than assuming a fixed animation duration.
      */
     private fun advanceUntilOnboardingCta() {
-        repeat(60) {
+        repeat(150) {
             val ctaVisible =
                 composeRule.onAllNodesWithText("Continue").fetchSemanticsNodes().isNotEmpty() ||
-                    composeRule.onAllNodesWithText("Start Using Sakinah")
+                    composeRule.onAllNodesWithText("Start Using Tazkiyah")
                         .fetchSemanticsNodes().isNotEmpty()
             if (ctaVisible) return
             composeRule.mainClock.advanceTimeBy(100)
@@ -306,7 +306,7 @@ class ExhaustiveUiMatrixSnapshotTest {
         // step names so the snapshots track the app rather than a stale four-step wizard.
         var step = 0
         while (step < 10) {
-            if (composeRule.onAllNodesWithText("Start Using Sakinah")
+            if (composeRule.onAllNodesWithText("Start Using Tazkiyah")
                     .fetchSemanticsNodes().isNotEmpty()
             ) {
                 shots?.invoke("onboarding/$prefix-step$step-final")

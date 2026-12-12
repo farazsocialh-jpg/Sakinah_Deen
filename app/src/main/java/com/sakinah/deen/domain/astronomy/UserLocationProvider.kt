@@ -171,14 +171,15 @@ class UserLocationProvider(private val context: Context) {
         longitude: Double,
         cached: ResolvedLocation?
     ): AreaNames {
-        val reuse = cached != null &&
+        return if (
+            cached != null &&
             cached.cityName.isNotBlank() &&
             cached.countryCode.isNotBlank() &&
             !LocationDistance.isSignificantMove(
                 cached.latitude, cached.longitude, latitude, longitude
             )
-        return if (reuse) {
-            AreaNames(cached!!.cityName, cached.countryName, cached.countryCode)
+        ) {
+            AreaNames(cached.cityName, cached.countryName, cached.countryCode)
         } else {
             resolveArea(latitude, longitude)
         }
