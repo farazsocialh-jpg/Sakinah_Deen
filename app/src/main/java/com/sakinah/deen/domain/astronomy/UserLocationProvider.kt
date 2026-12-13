@@ -9,12 +9,14 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.coroutines.resume
 
@@ -112,7 +114,7 @@ class UserLocationProvider(private val context: Context) {
         val freshCoords: Triple<Double, Double, Float?>? = requestFreshCoordinates(forceFresh)
         return if (freshCoords != null) {
             val (lat, lon, accuracy) = freshCoords
-            val area = areaForFix(lat, lon, getCachedLocation())
+            val area = areaForFix(lat, lon, getCachedLocation(), forceFresh = forceFresh)
             val resolved = ResolvedLocation(
                 latitude = lat,
                 longitude = lon,
@@ -139,8 +141,9 @@ class UserLocationProvider(private val context: Context) {
             val last = awaitLastLocationIfRecent()
             if (last != null) return last
         }
-        return awaitCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY)
-            ?: awaitCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY)
+        return awaitCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, forceFresh)
+            ?: awaitCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, forceFresh)
+            ?: if (forceFresh) awaitLastLocationIfRecent() else null
     }
 
     @SuppressLint("MissingPermission")
@@ -165,12 +168,20 @@ class UserLocationProvider(private val context: Context) {
         }
 
     @SuppressLint("MissingPermission")
-    private suspend fun awaitCurrentLocation(priority: Int): Triple<Double, Double, Float?>? =
+    private suspend fun awaitCurrentLocation(
+        priority: Int,
+        forceFresh: Boolean = false
+    ): Triple<Double, Double, Float?>? = withTimeoutOrNull(9_000L) {
         suspendCancellableCoroutine { cont ->
             val tokenSource = CancellationTokenSource()
             cont.invokeOnCancellation { tokenSource.cancel() }
             try {
-                fusedClient.getCurrentLocation(priority, tokenSource.token)
+                val request = CurrentLocationRequest.Builder()
+                    .setPriority(priority)
+                    .setDurationMillis(8_000L)
+                    .apply { if (forceFresh) setMaxUpdateAgeMillis(0L) }
+                    .build()
+                fusedClient.getCurrentLocation(request, tokenSource.token)
                     .addOnSuccessListener { fresh ->
                         if (cont.isActive) {
                             cont.resume(fresh?.let { Triple(it.latitude, it.longitude, it.accuracy) })
@@ -183,6 +194,7 @@ class UserLocationProvider(private val context: Context) {
                 if (cont.isActive) cont.resume(null)
             }
         }
+    }
 
     /**
      * Names for a fresh fix. A small drift inside the same place reuses the saved city and
@@ -192,19 +204,23 @@ class UserLocationProvider(private val context: Context) {
     private suspend fun areaForFix(
         latitude: Double,
         longitude: Double,
-        cached: ResolvedLocation?
+        cached: ResolvedLocation?,
+        forceFresh: Boolean = false
     ): AreaNames {
-        return if (
-            cached != null &&
+        val canReuseCached = cached != null &&
             cached.cityName.isNotBlank() &&
             cached.countryCode.isNotBlank() &&
             !LocationDistance.isSignificantMove(
                 cached.latitude, cached.longitude, latitude, longitude
             )
-        ) {
-            AreaNames(cached.cityName, cached.countryName, cached.countryCode)
+        if (!forceFresh && canReuseCached) {
+            return AreaNames(cached!!.cityName, cached.countryName, cached.countryCode)
+        }
+        val freshArea = resolveArea(latitude, longitude)
+        return if (freshArea.countryCode.isBlank() && canReuseCached) {
+            AreaNames(cached!!.cityName, cached.countryName, cached.countryCode)
         } else {
-            resolveArea(latitude, longitude)
+            freshArea
         }
     }
 

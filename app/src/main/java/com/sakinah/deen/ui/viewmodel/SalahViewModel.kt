@@ -396,11 +396,10 @@ class SalahViewModel(
                 // The indicator is owned here so a failed or empty refresh cannot leave it
                 // spinning forever in the UI.
                 _uiState.update { it.copy(isRefreshing = true) }
-                // Always try a fresh GPS/network fix on swipe-down. When the user has a manual
-                // city locked, checkAndRefreshLocation() keeps that lock and only reloads the
-                // schedule (see its isManualLocation guard), so a deliberate city pick is
-                // never silently overridden; "Use GPS / Auto-detect" is the way to release it.
-                checkAndRefreshLocation(forceFresh = true)
+                // Always try a fresh GPS/network fix on swipe-down. A manual city pick is
+                // released only when a real GPS fix arrives, so a swipe can never leave the
+                // reader on a stale city such as a previous country.
+                checkAndRefreshLocation(forceFresh = true, releaseManualLock = true)
             }
             is SalahUiIntent.RecalculateToday -> {
                 _uiState.update { it.copy(isRefreshing = true) }
@@ -525,7 +524,10 @@ class SalahViewModel(
         }
     }
 
-    private fun checkAndRefreshLocation(forceFresh: Boolean = false) {
+    private fun checkAndRefreshLocation(
+        forceFresh: Boolean = false,
+        releaseManualLock: Boolean = false
+    ) {
         val zoneNow = _uiState.value.timeZoneId
         updateDateLabels(zoneNow)
         observeTodaySalahRecords(currentLocationLocalDate(zoneNow).toEpochDay())
@@ -554,14 +556,26 @@ class SalahViewModel(
                 if (hasUsableCoordinates) loadDailySchedule()
                 return@launch
             }
-            // Guard against overwriting if user switched to manual city while GPS resolved.
-            if (_uiState.value.isManualLocation) {
+            // A failed fresh fix must not overwrite a good saved place with a cached or
+            // Makkah fallback and a new timestamp.
+            if (forceFresh && !resolved.isFromGps && hasUsableCoordinates) {
+                _uiState.update { it.copy(isRefreshing = false) }
                 loadDailySchedule()
                 return@launch
             }
+            // Guard against overwriting if user switched to manual city while GPS resolved.
+            // A real GPS fix given by the user's swipe releases the lock instead.
+            if (_uiState.value.isManualLocation && !(releaseManualLock && resolved.isFromGps)) {
+                _uiState.update { it.copy(isRefreshing = false) }
+                loadDailySchedule()
+                return@launch
+            }
+            if (releaseManualLock && resolved.isFromGps) {
+                preferences?.isManualLocation = false
+            }
             countryCode = resolved.countryCode.takeIf { it.isNotBlank() } ?: countryCode
             val resolvedLabel = if (resolved.countryName.isNotBlank()) {
-                "${resolved.cityName}, ${resolved.countryName}"
+                "${resolved.cityName},${resolved.countryName}"
             } else {
                 resolved.cityName
             }
