@@ -60,7 +60,7 @@ jobs:
           java-version: '17'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.4.1
+        uses: gradle/actions/setup-gradle@v6.5.0
         with:
           cache-read-only: false
 
@@ -124,7 +124,7 @@ jobs:
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.4.1
+        uses: gradle/actions/setup-gradle@v6.5.0
         with:
           cache-read-only: false
 
@@ -188,7 +188,7 @@ jobs:
           java-version: '17'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6.4.1
+        uses: gradle/actions/setup-gradle@v6.5.0
         with:
           # PR runs only read the cache; pushes to main may populate it.
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
